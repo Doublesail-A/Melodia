@@ -784,7 +784,7 @@ private fun RecentTile(
             Cover(
                 card.coverUrl,
                 height,
-                shape = RoundedCornerShape(0.dp),
+                shape = RoundedCornerShape(TileRadius),
                 requestSize = RecentTileMaxHeight,
                 overlayLikedHeart = card.overlayLikedHeart
             )

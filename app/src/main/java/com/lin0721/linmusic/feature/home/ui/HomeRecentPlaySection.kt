@@ -108,6 +108,7 @@ private fun RecentPlayRow(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
+    val shape = RoundedCornerShape(4.dp)
     val rowBg = if (isActive) {
         MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
     } else {
@@ -117,11 +118,11 @@ private fun RecentPlayRow(
         modifier = modifier
             .height(rowHeight)
             .pressable(MelodiaPress.Card) { onClick() }
-            .clip(RoundedCornerShape(4.dp))
+            .clip(shape)
             .background(rowBg),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(modifier = Modifier.size(rowHeight)) {
+        Box(modifier = Modifier.size(rowHeight).clip(shape)) {
             SubcomposeAsyncImage(
                 model = item.coverUrl.withCoverParam("200y200"),
                 contentDescription = null,
