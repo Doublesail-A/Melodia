@@ -1,5 +1,9 @@
 package com.lin0721.linmusic.core.lanlink
 
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
+
 import com.lin0721.linmusic.core.aiguide.AiGuideRepository
 import com.lin0721.linmusic.core.auth.UserPreferences
 import com.lin0721.linmusic.core.i18n.AppI18n
@@ -242,6 +246,40 @@ class LanLinkDesktopHost(
         serverJob = scope.launch {
             launch(Dispatchers.IO) { runUdpDiscoveryLoop(udp, localDeviceId, tcpPort) }
             launch(Dispatchers.IO) { runTcpAcceptLoop(tcp, localDeviceId) }
+            launch(Dispatchers.IO) { runRelayLoop(localDeviceId) }
+        }
+    }
+
+    // 更改配置或停止联动时关闭底层套接字，唤醒阻塞中的 TLS 握手或读取。
+    private suspend fun runRelayLoop(localDeviceId: String) {
+        settingsPreferences.lanLinkRelay.collectLatest { config ->
+            if (config == null) return@collectLatest
+            coroutineScope {
+                val pending = java.util.concurrent.atomic.AtomicReference<Socket>()
+                val worker = launch {
+                    var waitMs = 1000L
+                    while (isActive) {
+                        val raw = Socket()
+                        pending.set(raw)
+                        try {
+                            val tls = openRelay(raw, config, localDeviceId, listen = true)
+                            if (isActive) handleClientSocket(tls, localDeviceId, viaRelay = true)
+                            waitMs = 1000L
+                        } catch (_: java.io.IOException) {
+                            waitMs = (waitMs * 2).coerceAtMost(30000L)
+                        } finally {
+                            runCatching { raw.close() }
+                        }
+                        delay(waitMs)
+                    }
+                }
+                try {
+                    awaitCancellation()
+                } finally {
+                    worker.cancel()
+                    runCatching { pending.get()?.close() }
+                }
+            }
         }
     }
 
@@ -318,7 +356,7 @@ class LanLinkDesktopHost(
         }
     }
 
-    private suspend fun handleClientSocket(socket: Socket, localDeviceId: String) {
+    private suspend fun handleClientSocket(socket: Socket, localDeviceId: String, viaRelay: Boolean = false) {
         var startedSession: LanLinkSession? = null
         try {
             socket.soTimeout = HANDSHAKE_TIMEOUT_MS
@@ -326,7 +364,7 @@ class LanLinkDesktopHost(
             val firstMsg = LanLinkJson.decodeFromString<LanLinkMessage>(firstFrame.decodeToString())
 
             val sessionContext = when (firstMsg) {
-                is LanLinkMessage.PairHello -> handlePairingHandshake(socket, localDeviceId, firstMsg)
+                is LanLinkMessage.PairHello -> if (viaRelay) null else handlePairingHandshake(socket, localDeviceId, firstMsg)
                 is LanLinkMessage.AuthHello -> handleAuthHandshake(socket, localDeviceId, firstMsg)
                 else -> null
             } ?: return

@@ -114,6 +114,10 @@ class CommonSettingsViewModel(
     val autoCheckUpdateEnabled = settingsPreferences.autoCheckUpdateEnabled.asState(true)
     val allowPrereleaseChannel = settingsPreferences.allowPrereleaseChannel.asState(false)
     val clipboardLinkEnabled = settingsPreferences.clipboardLinkEnabled.asState(true)
+    val lanLinkRelay = settingsPreferences.lanLinkRelay
+    suspend fun saveLanLinkRelay(config: com.lin0721.linmusic.core.lanlink.RelayConfig?) =
+        settingsPreferences.saveLanLinkRelay(config)
+
     val lanLinkEnabled = settingsPreferences.lanLinkEnabled.asState(false)
     val useRealIp = settingsPreferences.useRealIp.asState(false)
     val realIpValue = settingsPreferences.realIpValue.asState("")

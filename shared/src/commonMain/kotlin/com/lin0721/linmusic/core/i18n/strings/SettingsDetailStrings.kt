@@ -402,6 +402,15 @@ interface SettingsNetworkStorageStrings {
 
     // 局域网联动
     val lanLinkTitle: String
+    val relayTitle: String
+    val relayButton: String
+    val relayHelp: String
+    val relayHost: String
+    val relayPort: String
+    val relayToken: String
+    val relayRemove: String
+    val relayInvalid: String
+    val relayError: String
     val lanLinkSubtitle: String
     val lanKeepaliveTitle: String
     val lanKeepaliveSubtitle: String

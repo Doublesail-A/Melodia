@@ -45,6 +45,8 @@ import com.lin0721.linmusic.core.ui.theme.parseRgbHex
 import com.lin0721.linmusic.core.ui.theme.toRgbHex
 import com.lin0721.linmusic.feature.playlist.domain.SongCollectDelegate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import com.lin0721.linmusic.core.lanlink.RelayConfig
+import kotlinx.serialization.json.Json
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
@@ -320,6 +322,7 @@ class SettingsPreferences(
         private val KEY_KUGOU_PERSONAL_FM_MODE = stringPreferencesKey("kugou_personal_fm_mode")
         // 歌曲列表是否常驻显示已喜欢标记，默认 true
         val KEY_ALWAYS_SHOW_LIKED_BADGE = booleanPreferencesKey("always_show_liked_badge")
+        private val KEY_LAN_LINK_RELAY = stringPreferencesKey("lan_link_relay")
         // 局域网联动开关，默认 false
         private val KEY_LAN_LINK_ENABLED = booleanPreferencesKey("lan_link_enabled")
         // 局域网联动后台保持连接开关，默认 true
@@ -1581,6 +1584,19 @@ class SettingsPreferences(
     suspend fun saveAlwaysShowLikedBadge(enabled: Boolean) {
         dataStore.edit { prefs ->
             prefs[KEY_ALWAYS_SHOW_LIKED_BADGE] = enabled
+        }
+    }
+
+    val lanLinkRelay: Flow<RelayConfig?> = dataStore.data.map { prefs ->
+        prefs[KEY_LAN_LINK_RELAY]?.let { raw ->
+            runCatching { Json.decodeFromString(RelayConfig.serializer(), raw) }.getOrNull()
+        }
+    }.distinctUntilChanged()
+
+    suspend fun saveLanLinkRelay(config: RelayConfig?) {
+        dataStore.edit { prefs ->
+            if (config == null) prefs.remove(KEY_LAN_LINK_RELAY)
+            else prefs[KEY_LAN_LINK_RELAY] = Json.encodeToString(RelayConfig.serializer(), config)
         }
     }
 

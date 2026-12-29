@@ -3,6 +3,7 @@ package com.lin0721.linmusic.core.preferences
 import com.lin0721.linmusic.core.i18n.AppLanguage
 import com.lin0721.linmusic.core.lanlink.LanLinkPlaybackMode
 import com.lin0721.linmusic.core.lanlink.LanLinkPlaybackModeState
+import com.lin0721.linmusic.core.lanlink.RelayConfig
 import com.lin0721.linmusic.core.player.PersonalFmMode
 import com.lin0721.linmusic.core.player.equalizer.EqualizerBands
 import com.lin0721.linmusic.core.player.equalizer.EqualizerConfig
@@ -29,6 +30,22 @@ class SettingsPreferencesTest {
     fun setUp() {
         dir = Files.createTempDirectory("melodia-prefs-test").toFile()
         settings = SettingsPreferences(PreferencesStores.get(File(dir, "settings.preferences_pb")))
+    }
+
+    @Test
+    fun relayIsOptInAndCanBeRemoved() = runBlocking {
+        assertEquals(null, settings.lanLinkRelay.first())
+        val config = RelayConfig("relay.example.org", 9443, "a".repeat(40))
+        assertFalse(config.toString().contains(config.token))
+        settings.saveLanLinkRelay(config)
+        assertEquals(config, settings.lanLinkRelay.first())
+        settings.saveLanLinkRelay(null)
+        assertEquals(null, settings.lanLinkRelay.first())
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun relayRejectsInvalidToken() {
+        RelayConfig("relay.example.org", 9443, "a".repeat(40) + "\n")
     }
 
     @After

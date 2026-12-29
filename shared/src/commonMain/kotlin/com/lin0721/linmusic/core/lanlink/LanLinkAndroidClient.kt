@@ -1,5 +1,8 @@
 package com.lin0721.linmusic.core.lanlink
 
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+
 import com.lin0721.linmusic.core.aiguide.AiGuideRepository
 import com.lin0721.linmusic.core.auth.UserPreferences
 import com.lin0721.linmusic.core.i18n.AppI18n
@@ -105,6 +108,8 @@ class LanLinkAndroidClient(
 
     override val isHostDevice: Boolean = false
 
+    @Volatile private var relayConfig: RelayConfig? = null
+
     override val enabled: StateFlow<Boolean> = settingsPreferences.lanLinkEnabled
         .stateIn(scope, SharingStarted.Eagerly, false)
 
@@ -179,9 +184,17 @@ class LanLinkAndroidClient(
         }
         lifecycleJob = scope.launch {
             cachedLocalDeviceId = lanLinkPreferences.ensureLocalDeviceId()
-            combine(settingsPreferences.lanLinkEnabled, lanLinkPreferences.pairedDevices) { on, paired -> on to paired }
+            combine(
+                settingsPreferences.lanLinkEnabled,
+                lanLinkPreferences.pairedDevices,
+                settingsPreferences.lanLinkRelay
+            ) { on, paired, relay -> Triple(on, paired, relay) }
                 .distinctUntilChanged()
-                .collectLatest { (isEnabled, paired) ->
+                .collectLatest { (isEnabled, paired, relay) ->
+                    if (relayConfig != relay) {
+                        relayConfig = relay
+                        shutdownConnectionLoop()
+                    }
                     if (!isEnabled) {
                         shutdownConnectionLoop(sendBye = true, reason = "disabled")
                         return@collectLatest
@@ -435,6 +448,7 @@ class LanLinkAndroidClient(
             s
         }
         previous?.close()
+        if (relayConfig != null && enabled.value) ensureReconnectLoop()
     }
 
     // 回到前台时主动探测活跃会话或打破退避立即重连，避免长时间依赖心跳超时发现假连接
@@ -499,8 +513,10 @@ class LanLinkAndroidClient(
             return true
         }
         val discovered = discoverDevices()
-        val candidate = discovered.firstOrNull { it.deviceId == deviceId } ?: return false
-        return connectAndAuthenticate(paired, candidate.hostAddress, candidate.tcpPort, fromReconnectLoop = false)
+        val candidate = discovered.firstOrNull { it.deviceId == deviceId }
+        if (candidate != null && connectAndAuthenticate(paired, candidate.hostAddress, candidate.tcpPort)) return true
+        val relay = relayConfig ?: return false
+        return connectAndAuthenticate(paired, relay.host, relay.port, relay = relay)
     }
 
     override suspend fun requestConnectDevice(deviceId: String): Boolean = connectToPairedDevice(deviceId)
@@ -555,27 +571,31 @@ class LanLinkAndroidClient(
                 return true
             }
         }
-        return false
+        val relay = relayConfig ?: return false
+        return paired.any { connectAndAuthenticate(it, relay.host, relay.port, fromReconnectLoop = true, relay = relay) }
     }
 
     private suspend fun connectAndAuthenticate(
         paired: PairedLanDevice,
         host: String,
         port: Int,
-        fromReconnectLoop: Boolean = false
+        fromReconnectLoop: Boolean = false,
+        relay: RelayConfig? = null
     ): Boolean = withContext(Dispatchers.IO) {
         val deviceKey = runCatching { LanLinkCrypto.fromBase64(paired.deviceKeyBase64) }.getOrNull()
         if (deviceKey == null || deviceKey.size != LanLinkCrypto.AES_KEY_BYTES) return@withContext false
 
         val localId = lanLinkPreferences.ensureLocalDeviceId().also { cachedLocalDeviceId = it }
         val clientNonce = LanLinkCrypto.randomBytes(LanLinkCrypto.NONCE_BYTES)
-        val socket = Socket()
+        var socket = Socket()
         var handedOff = false
         try {
             _connectionState.value = LanLinkConnectionState.CONNECTING
             val pairedName = paired.deviceName
             setSyncStatus { it.lanLinkConnectingTo(pairedName) }
-            socket.connect(InetSocketAddress(host, port), TCP_CONNECT_TIMEOUT_MS)
+            if (relay == null) socket.connect(InetSocketAddress(host, port), TCP_CONNECT_TIMEOUT_MS)
+            else socket = openRelay(socket, relay, paired.deviceId, listen = false)
+            currentCoroutineContext().ensureActive()
             runCatching {
                 socket.keepAlive = true
                 socket.tcpNoDelay = true
@@ -595,7 +615,7 @@ class LanLinkAndroidClient(
             val challengeFrame = LanLinkFrameCodec.readFrame(socket.getInputStream()) ?: return@withContext false
             val challengeMsg = LanLinkJson.decodeFromString<LanLinkMessage>(challengeFrame.decodeToString())
             if (challengeMsg is LanLinkMessage.AuthResult && !challengeMsg.success) {
-                if (isUnpairedAuthError(challengeMsg.error)) {
+                if (relay == null && isUnpairedAuthError(challengeMsg.error)) {
                     lanLinkPreferences.removePairedDevice(paired.deviceId)
                     knownEndpoints.remove(paired.deviceId)
                 }
@@ -630,7 +650,7 @@ class LanLinkAndroidClient(
             val result = LanLinkJson.decodeFromString<LanLinkMessage>(resultFrame.decodeToString()) as? LanLinkMessage.AuthResult
                 ?: return@withContext false
             if (!result.success) {
-                if (isUnpairedAuthError(result.error)) {
+                if (relay == null && isUnpairedAuthError(result.error)) {
                     lanLinkPreferences.removePairedDevice(paired.deviceId)
                     knownEndpoints.remove(paired.deviceId)
                 }
@@ -641,7 +661,9 @@ class LanLinkAndroidClient(
             if (peerName != paired.deviceName) {
                 lanLinkPreferences.savePairedDevice(paired.copy(deviceName = peerName))
             }
-            knownEndpoints[paired.deviceId] = host to port
+            currentCoroutineContext().ensureActive()
+            if (relay != null && (relay != relayConfig || !enabled.value)) return@withContext false
+            if (relay == null) knownEndpoints[paired.deviceId] = host to port
             val sessionKey = LanLinkCrypto.deriveSessionKey(deviceKey, clientNonce, serverNonce)
             handedOff = true
             launchAuthenticatedSession(

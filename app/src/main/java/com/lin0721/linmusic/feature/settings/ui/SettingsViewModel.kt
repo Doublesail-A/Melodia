@@ -1032,6 +1032,10 @@ class SettingsViewModel(
 
     // ─── 局域网联动 ───
 
+    val lanLinkRelay = settingsPreferences.lanLinkRelay
+    suspend fun saveLanLinkRelay(config: com.lin0721.linmusic.core.lanlink.RelayConfig?) =
+        settingsPreferences.saveLanLinkRelay(config)
+
     val lanLinkEnabled = settingsPreferences.lanLinkEnabled.asState(false)
     val lanLinkBackgroundKeepalive = settingsPreferences.lanLinkBackgroundKeepalive.asState(true)
     val lanLinkPlaybackMode = settingsPreferences.lanLinkPlaybackMode.asState(LanLinkPlaybackMode.SINGLE_DEVICE)
