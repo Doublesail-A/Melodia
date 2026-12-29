@@ -1,5 +1,7 @@
 package com.lin0721.linmusic.feature.message.ui
 
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -83,6 +85,9 @@ fun MessageScreen(
                     modifier = Modifier.padding(bottom = MelodiaSpacing.sm)
                 )
 
+                if (selectedTab == MessageTab.PRIVATE && privateUnreadCount > 0) {
+                    TextButton(onClick = unreadMonitor::markAllRead) { Text(m.readAllPrivateHere) }
+                }
                 when (selectedTab) {
                     MessageTab.PRIVATE -> MessageList(
                         pager = viewModel.privatePager,

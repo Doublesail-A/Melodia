@@ -3,13 +3,12 @@ package com.lin0721.linmusic.feature.message.data
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.lin0721.linmusic.core.log.AppLogger
 import com.lin0721.linmusic.feature.message.domain.PrivateConversation
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -17,6 +16,9 @@ import java.io.IOException
 
 private const val TAG = "PrivateReadPreferences"
 private const val MAX_ENTRIES = 500
+
+// 会话 UID 均为正数，0 仅用于快照里的当前账号全部已读时间。
+internal const val ALL_CONVERSATIONS = 0L
 
 // 网易没有可用的私信已读接口，打开会话后在本地记下已读到的消息时间，用来抵消服务端未读数
 class PrivateReadPreferences(private val dataStore: DataStore<Preferences>) {
@@ -28,20 +30,29 @@ class PrivateReadPreferences(private val dataStore: DataStore<Preferences>) {
         private fun keyOf(selfUid: Long, peerUid: Long) = "$selfUid:$peerUid"
     }
 
-    // 键为「自己 uid:对方 uid」，避免多账号互相串
-    private val readTimes: Flow<Map<String, Long>> = dataStore.data
-        .map { prefs -> decode(prefs[KEY_READ]) }
-        .catch { e ->
-            AppLogger.w(TAG, "私信已读记录读取失败", e)
-            emit(emptyMap())
+    private fun cutoffKey(uid: Long) = longPreferencesKey("private_read_all_$uid")
+
+    suspend fun markAllRead(selfUid: Long, through: Long) {
+        require(selfUid > 0 && through > 0)
+        dataStore.edit { prefs ->
+            val key = cutoffKey(selfUid)
+            prefs[key] = maxOf(prefs[key] ?: 0L, through)
         }
+    }
 
     suspend fun snapshot(selfUid: Long): Map<Long, Long> {
         val prefix = "$selfUid:"
-        return readTimes.first().mapNotNull { (key, time) ->
+        val prefs = dataStore.data.catch { e ->
+            if (e !is IOException) throw e
+            AppLogger.w(TAG, "私信已读记录读取失败", e)
+            emit(androidx.datastore.preferences.core.emptyPreferences())
+        }.first()
+        val peers = decode(prefs[KEY_READ]).mapNotNull { (key, time) ->
             if (!key.startsWith(prefix)) return@mapNotNull null
             key.removePrefix(prefix).toLongOrNull()?.let { it to time }
         }.toMap()
+        val cutoff = prefs[cutoffKey(selfUid)] ?: return peers
+        return peers + (ALL_CONVERSATIONS to cutoff)
     }
 
     // 已读时间只增不减
@@ -74,6 +85,6 @@ class PrivateReadPreferences(private val dataStore: DataStore<Preferences>) {
 
 // 本地已读时间覆盖到最后一条消息时，该会话视为无未读
 fun PrivateConversation.withLocalRead(readTimes: Map<Long, Long>): PrivateConversation {
-    val readUpTo = readTimes[user.uid] ?: return this
+    val readUpTo = maxOf(readTimes[user.uid] ?: 0L, readTimes[ALL_CONVERSATIONS] ?: 0L)
     return if (unreadCount > 0 && lastTime > 0L && readUpTo >= lastTime) copy(unreadCount = 0) else this
 }

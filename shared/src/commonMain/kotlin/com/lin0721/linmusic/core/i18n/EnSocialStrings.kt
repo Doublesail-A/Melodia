@@ -163,6 +163,7 @@ private val EnListenDataStrings: ListenDataStrings = object : ListenDataStrings 
 private val EnMessageStrings: MessageStrings = object : MessageStrings {
     override val title = "Messages"
     override val tabPrivate = "Chats"
+    override val readAllPrivateHere = "Mark all read locally"
     override val tabNotice = "Notices"
     override val tabForward = "@Me"
     override val tabComment = "Comments"

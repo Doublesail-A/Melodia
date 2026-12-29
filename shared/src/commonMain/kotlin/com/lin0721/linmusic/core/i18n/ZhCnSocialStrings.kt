@@ -156,6 +156,7 @@ private val ZhCnListenDataStrings: ListenDataStrings = object : ListenDataString
 private val ZhCnMessageStrings: MessageStrings = object : MessageStrings {
     override val title = "消息"
     override val tabPrivate = "私信"
+    override val readAllPrivateHere = "本机全部已读"
     override val tabNotice = "通知"
     override val tabForward = "@我"
     override val tabComment = "评论"
