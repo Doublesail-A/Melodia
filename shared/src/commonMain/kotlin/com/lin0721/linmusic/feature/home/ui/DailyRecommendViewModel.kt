@@ -480,21 +480,10 @@ class DailyRecommendViewModel(
 
     private fun activeSongsAndContext(): Pair<List<DailySong>, String>? {
         val ready = _uiState.value as? DailyRecommendUiState.Ready ?: return null
-        val activeDate = ready.historyState.activeDate
-        if (activeDate != null) {
-            val success = ready.historyState.contentState as? DailyRecommendSourceState.Success ?: return null
-            if (success.songs.isEmpty()) return null
-            return success.songs to "历史日推 · $activeDate"
-        }
-        val source = ready.currentSource ?: return null
-        val success = ready.sourceStates[source.id] as? DailyRecommendSourceState.Success ?: return null
-        if (success.songs.isEmpty()) return null
-        val context = when (source) {
-            DailyRecommendSource.Today -> "每日推荐"
-            is DailyRecommendSource.MyStyle -> "风格日推 · 我的风格"
-            is DailyRecommendSource.RecentStyle -> "风格日推 · ${source.name}"
-        }
-        return success.songs to context
+        val content = if (ready.historyState.isActive) ready.historyState.contentState else ready.currentSourceState
+        val songs = (content as? DailyRecommendSourceState.Success)?.songs ?: return null
+        if (songs.isEmpty()) return null
+        return songs to (ready.playbackContext ?: return null)
     }
 
     private fun buildSources(
