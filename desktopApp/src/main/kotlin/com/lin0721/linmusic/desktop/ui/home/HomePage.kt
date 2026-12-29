@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -158,8 +157,8 @@ internal val CardWidth = 168.dp
 // 距离底部还剩几项时提前拉下一页货架
 private const val LOAD_MORE_THRESHOLD = 2
 
-// 最近播放网格：条目数固定，列数随内容区宽度切换，格子不会被侧栏挤窄
-private const val RECENT_ITEM_COUNT = 8
+// 最近播放网格：最多两行，列数随内容区宽度切换，格子不会被侧栏挤窄
+private const val RECENT_MAX_ROWS = 2
 private const val RECENT_MIN_COLUMNS = 2
 private const val RECENT_MAX_COLUMNS = 4
 private val RecentTileMinWidth = 200.dp
@@ -654,6 +653,9 @@ private fun RecentGrid(
     }
 }
 
+internal fun <T> recentGridRows(items: List<T>, columns: Int): List<List<T>> =
+    items.take(columns * RECENT_MAX_ROWS).chunked(columns)
+
 @Composable
 private fun RecentGridContent(
     section: HomeSection.Quick,
@@ -668,8 +670,8 @@ private fun RecentGridContent(
     onTileHover: (coverUrl: String, isHovered: Boolean) -> Unit
 ) {
     val subscribedPlaylistIds by viewModel.subscribedPlaylistIds.collectAsState()
-    val shown = remember(section.items) { section.items.take(RECENT_ITEM_COUNT) }
-    val rowCount = if (shown.isEmpty()) 0 else (shown.size + columns - 1) / columns
+    val rows = remember(section.items, columns) { recentGridRows(section.items, columns) }
+    val rowCount = rows.size
     val targetHeight = if (rowCount > 0) tileHeight * rowCount + RecentGridGap * (rowCount - 1) else 0.dp
     // 仅在列数或离散阶梯变化时平滑过渡高度，避免宽度连续缩放引发抖动
     val gridHeight by animateDpAsState(
@@ -680,44 +682,45 @@ private fun RecentGridContent(
     val heightModifier = if (gridHeight != targetHeight) Modifier.height(gridHeight).clipToBounds() else Modifier
     Column(Modifier.padding(horizontal = RecentGridPadding), verticalArrangement = Arrangement.spacedBy(RecentGridGap)) {
         SectionTitle(S.explore.recent.title, horizontalPadding = 0)
-        FlowRow(
+        Column(
             modifier = Modifier.fillMaxWidth().then(heightModifier),
-            horizontalArrangement = Arrangement.spacedBy(RecentGridGap),
-            verticalArrangement = Arrangement.spacedBy(RecentGridGap),
-            maxItemsInEachRow = columns
+            verticalArrangement = Arrangement.spacedBy(RecentGridGap)
         ) {
-            shown.forEach { card ->
-                key("${card.platform}_${card.kind}_${card.entityId}") {
-                    val neteaseId = if (card.platform == MusicPlatform.NETEASE) card.entityId.toLongOrNull() else null
-                    val isSubscribed = neteaseId != null && neteaseId in subscribedPlaylistIds
-                    val playCard: () -> Unit = { viewModel.playCard(card, section.items, AppI18n.current.explore.recent.title) }
-                    RecentTile(
-                        card = card,
-                        viewModel = viewModel,
-                        navigator = navigator,
-                        isFmActive = isFmActive,
-                        neteaseId = neteaseId,
-                        isSubscribed = isSubscribed,
-                        height = tileHeight,
-                        titleSize = titleSize,
-                        modifier = Modifier.weight(1f),
-                        onClick = {
-                            val target = viewModel.openTargetOf(card)
-                            handleHomeCardTarget(
-                                target = target,
+            rows.forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(RecentGridGap)) {
+                    row.forEach { card ->
+                        key("${card.platform}_${card.kind}_${card.entityId}") {
+                            val neteaseId = if (card.platform == MusicPlatform.NETEASE) card.entityId.toLongOrNull() else null
+                            val isSubscribed = neteaseId != null && neteaseId in subscribedPlaylistIds
+                            val playCard: () -> Unit = { viewModel.playCard(card, section.items, AppI18n.current.explore.recent.title) }
+                            RecentTile(
+                                card = card,
+                                viewModel = viewModel,
                                 navigator = navigator,
-                                onPlaylistClick = onPlaylistClick,
-                                onPlayFallback = playCard,
-                                onJumpToToplists = onJumpToToplists
+                                isFmActive = isFmActive,
+                                neteaseId = neteaseId,
+                                isSubscribed = isSubscribed,
+                                height = tileHeight,
+                                titleSize = titleSize,
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    val target = viewModel.openTargetOf(card)
+                                    handleHomeCardTarget(
+                                        target = target,
+                                        navigator = navigator,
+                                        onPlaylistClick = onPlaylistClick,
+                                        onPlayFallback = playCard,
+                                        onJumpToToplists = onJumpToToplists
+                                    )
+                                },
+                                onPlay = playCard,
+                                onHover = { isHovered -> onTileHover(card.coverUrl, isHovered) }
                             )
-                        },
-                        onPlay = playCard,
-                        onHover = { isHovered -> onTileHover(card.coverUrl, isHovered) }
-                    )
+                        }
+                    }
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
-            // 末行不足时补位，保持列宽一致
-            repeat((columns - shown.size % columns) % columns) { Spacer(Modifier.weight(1f)) }
         }
     }
 }
