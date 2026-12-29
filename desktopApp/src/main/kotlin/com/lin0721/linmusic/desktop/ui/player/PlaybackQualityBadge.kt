@@ -7,7 +7,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,6 +27,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -56,7 +60,7 @@ import kotlin.math.roundToInt
 internal const val QUALITY_MISSING_TEXT = "—"
 private const val QUALITY_ANIM_MS = 220
 
-private val BadgeShape = RoundedCornerShape(3.dp)
+private val BadgeRadius = 3.dp
 private val TooltipCardShape = RoundedCornerShape(6.dp)
 
 internal data class QualityBadgeVisual(
@@ -171,9 +175,21 @@ internal fun PlaybackQualityBadge(
                         lineHeight = 12.sp,
                         maxLines = 1,
                         modifier = Modifier
-                            .clip(BadgeShape)
-                            .background(badgeColor.copy(alpha = 0.1f), BadgeShape)
-                            .border(0.5.dp, badgeColor, BadgeShape)
+                            .drawBehind {
+                                // 描边沿像素中心绘制，避免圆角同时被边框和外层裁剪抗锯齿。
+                                val stroke = 1.dp.roundToPx().coerceAtLeast(1).toFloat()
+                                val inset = stroke / 2
+                                val radius = BadgeRadius.toPx()
+                                drawRoundRect(badgeColor.copy(alpha = 0.1f), cornerRadius = CornerRadius(radius))
+                                drawRoundRect(
+                                    color = badgeColor,
+                                    topLeft = Offset(inset, inset),
+                                    size = Size(size.width - stroke, size.height - stroke),
+                                    cornerRadius = CornerRadius(radius - inset),
+                                    style = Stroke(stroke)
+                                )
+                            }
+                            .clip(RoundedCornerShape(BadgeRadius))
                             .pointerHoverIcon(PointerIcon.Hand)
                             .clickable { showDetail = true }
                             .padding(horizontal = 4.dp, vertical = 1.dp)
