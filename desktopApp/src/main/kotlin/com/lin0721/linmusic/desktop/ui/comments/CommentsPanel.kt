@@ -1,5 +1,10 @@
 package com.lin0721.linmusic.desktop.ui.comments
 
+import com.lin0721.linmusic.core.comment.visibleFloor
+import com.lin0721.linmusic.core.comment.visibleComments
+
+import com.lin0721.linmusic.core.comment.FilterEditor
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -39,7 +44,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lin0721.linmusic.core.comment.presentation.commentViewerId
 import com.lin0721.linmusic.core.i18n.AppI18n
+import org.koin.java.KoinJavaComponent.getKoin
 import com.lin0721.linmusic.core.i18n.S
+import com.lin0721.linmusic.core.preferences.SettingsPreferences
 import com.lin0721.linmusic.core.comment.data.CommentSortType
 import com.lin0721.linmusic.core.comment.domain.CommentFloorState
 import com.lin0721.linmusic.core.comment.presentation.allComments
@@ -79,9 +86,14 @@ fun CommentsPanel(
     modifier: Modifier = Modifier
 ) {
     val navigator = LocalDesktopNavigator.current
-    val state by host.commentsState.collectAsState()
+    val filters = remember { getKoin().get<SettingsPreferences>() }.commentFilters
+    val state = filters.visibleComments(host.commentsState.collectAsState().value)
     val composerState by host.composerState.collectAsState()
-    val floorState by host.floorState.collectAsState()
+    val rawFloor by host.floorState.collectAsState()
+    val floorState = filters.visibleFloor(rawFloor)
+    LaunchedEffect(floorState) {
+        if (rawFloor is CommentFloorState.Success && floorState is CommentFloorState.Idle) host.closeFloor()
+    }
     val userProfile by host.userProfile.collectAsState()
     val platformAccounts by host.platformAccounts.collectAsState()
     val subtitle by host.subtitleFlow.collectAsState(initial = host.subtitle)
@@ -127,6 +139,7 @@ fun CommentsPanel(
                 modifier = Modifier.padding(horizontal = 16.dp),
                 subtitle = subtitle
             )
+            filters.FilterEditor(DesktopColors.TextPrimary, DesktopColors.PopupSurface, DesktopColors.AccentText)
             // 排序栏常驻顶部，不受内容区加载态影响；不支持排序的平台隐藏
             if (successState?.supportsSort != false) {
                 TabBar(
@@ -249,7 +262,8 @@ private fun CommentList(
     val comments = remember(state.hotComments, state.comments) { allComments(state) }
     if (comments.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(S.social.comment.emptyComments, color = DesktopColors.TextGray, fontSize = 14.sp)
+            Text(if (state.hasMore) S.social.comment.filteredPage else S.social.comment.emptyComments,
+                modifier = Modifier.clickable(enabled = state.hasMore && !state.isLoadingMore) { host.loadMore() }, color = DesktopColors.TextGray, fontSize = 14.sp)
         }
         return
     }

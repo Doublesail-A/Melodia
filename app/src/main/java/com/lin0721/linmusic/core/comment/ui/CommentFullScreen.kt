@@ -1,5 +1,11 @@
 package com.lin0721.linmusic.core.comment.ui
 
+import com.lin0721.linmusic.core.comment.visibleComments
+
+import androidx.compose.foundation.clickable
+
+import com.lin0721.linmusic.core.comment.FilterEditor
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,7 +43,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lin0721.linmusic.core.comment.data.CommentSortType
 import com.lin0721.linmusic.core.comment.domain.CommentComposerState
+import org.koin.compose.koinInject
 import com.lin0721.linmusic.core.i18n.S
+import com.lin0721.linmusic.core.preferences.SettingsPreferences
 import com.lin0721.linmusic.core.model.CommentItem
 import com.lin0721.linmusic.core.ui.components.LoadMoreError
 import com.lin0721.linmusic.core.ui.components.MelodiaButton
@@ -78,6 +86,7 @@ fun CommentFullScreen(
     var replyTarget by remember { mutableStateOf<CommentItem?>(null) }
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
+    val filters = koinInject<SettingsPreferences>().commentFilters
     val c = S.social.comment
     Column(
         modifier = Modifier
@@ -131,7 +140,7 @@ fun CommentFullScreen(
                     )
                 }
             }
-            Box(modifier = Modifier.size(40.dp))
+            filters.FilterEditor(MelodiaColors.TextPrimary, MelodiaColors.Surface, MelodiaColors.AccentText)
         }
 
         // 排序胶囊栏：不支持排序的平台隐藏
@@ -149,7 +158,7 @@ fun CommentFullScreen(
                 .fillMaxWidth()
                 .weight(1f)
         ) {
-            when (commentsState) {
+            when (val commentsState = filters.visibleComments(commentsState)) {
                 is CommentsState.Loading -> {
                     CommentListSkeleton(modifier = Modifier.fillMaxSize())
                 }
@@ -186,7 +195,8 @@ fun CommentFullScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = c.emptyComments,
+                                text = if (commentsState.hasMore) S.social.comment.filteredPage else c.emptyComments,
+                                modifier = Modifier.clickable(enabled = commentsState.hasMore && !commentsState.isLoadingMore, onClick = onLoadMore),
                                 color = MelodiaColors.TextSecondary,
                                 fontSize = 14.sp
                             )

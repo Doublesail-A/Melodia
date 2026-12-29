@@ -1,5 +1,9 @@
 package com.lin0721.linmusic.core.comment.ui
 
+import com.lin0721.linmusic.core.comment.visibleComments
+
+import androidx.compose.material3.TextButton
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
@@ -20,7 +24,11 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import com.lin0721.linmusic.core.comment.data.CommentSortType
+import androidx.compose.runtime.rememberCoroutineScope
+import org.koin.compose.koinInject
 import com.lin0721.linmusic.core.i18n.S
+import kotlinx.coroutines.launch
+import com.lin0721.linmusic.core.preferences.SettingsPreferences
 import com.lin0721.linmusic.core.ui.components.shimmerBackground
 import com.lin0721.linmusic.core.ui.theme.MelodiaColors
 import com.lin0721.linmusic.core.ui.theme.PillRadius
@@ -103,7 +111,7 @@ fun CommentsPreviewCard(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            when (commentsState) {
+            when (val commentsState = koinInject<SettingsPreferences>().commentFilters.visibleComments(commentsState)) {
                 is CommentsState.Loading -> {
                     Box(
                         modifier = Modifier
@@ -267,6 +275,8 @@ fun CommentRowItem(
 
     // 只有底部弹窗/全屏列表里的完整行才响应点击回复/长按菜单，预览卡片里的迷你行保持静态展示
     val isInteractive = contentMaxLines == Int.MAX_VALUE
+    val filters = koinInject<SettingsPreferences>().commentFilters
+    val filterScope = rememberCoroutineScope()
     var showActionMenu by remember { mutableStateOf(false) }
     val clipboardManager = LocalClipboardManager.current
     val context = LocalContext.current
@@ -396,6 +406,10 @@ fun CommentRowItem(
                         shape = RoundedCornerShape(20.dp),
                         containerColor = MelodiaColors.Surface
                     ) {
+                        TextButton(onClick = {
+                            showActionMenu = false
+                            filterScope.launch { filters.block(comment.user) }
+                        }) { Text(S.social.comment.blockAuthor, color = MelodiaColors.TextPrimary) }
                         Row(
                             modifier = Modifier.padding(horizontal = MelodiaSpacing.sm, vertical = MelodiaSpacing.xs),
                             horizontalArrangement = Arrangement.spacedBy(MelodiaSpacing.lg)

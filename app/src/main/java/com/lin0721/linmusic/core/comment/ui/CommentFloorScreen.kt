@@ -1,5 +1,7 @@
 package com.lin0721.linmusic.core.comment.ui
 
+import com.lin0721.linmusic.core.comment.visibleFloor
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,7 +33,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lin0721.linmusic.core.comment.domain.CommentComposerState
 import com.lin0721.linmusic.core.comment.domain.CommentFloorState
+import org.koin.compose.koinInject
 import com.lin0721.linmusic.core.i18n.S
+import com.lin0721.linmusic.core.preferences.SettingsPreferences
 import com.lin0721.linmusic.core.model.CommentItem
 import com.lin0721.linmusic.core.ui.components.LoadMoreError
 import com.lin0721.linmusic.core.ui.components.MelodiaButton
@@ -101,7 +105,11 @@ fun CommentFloorScreen(
             )
         }
 
-        when (floorState) {
+        val filtered = koinInject<SettingsPreferences>().commentFilters.visibleFloor(floorState)
+        LaunchedEffect(floorState, filtered) {
+            if (floorState is CommentFloorState.Success && filtered is CommentFloorState.Idle) onBack()
+        }
+        when (val floorState = filtered) {
             is CommentFloorState.Idle -> Unit
             is CommentFloorState.Loading -> {
                 CommentFloorSkeleton(modifier = Modifier.weight(1f))

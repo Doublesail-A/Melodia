@@ -308,6 +308,13 @@ interface CommentStrings {
     val loadMoreAction: String
     val sectionTitle: String
     val emptyComments: String
+    val blockAuthor: String
+    val filterLabel: String
+    val filteredPage: String
+    val filterWords: String
+    val filterAuthors: String
+    val noBlockedAuthors: String
+    val filterSaveFailed: String
     val inputPlaceholder: String
     val cancelReplyDesc: String
     val sendAction: String

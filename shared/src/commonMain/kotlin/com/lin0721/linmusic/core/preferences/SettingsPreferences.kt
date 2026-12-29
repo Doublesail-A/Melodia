@@ -63,6 +63,8 @@ class SettingsPreferences(
     private val userPreferences: UserPreferences? = null,
     private val clockMs: () -> Long = { System.currentTimeMillis() }
 ) : LanLinkPlaybackModeStore {
+    val commentFilters = com.lin0721.linmusic.core.comment.CommentFilterStore(dataStore)
+
 
     companion object {
         // 旧全局音质键仅作首次迁移回退，不再写入

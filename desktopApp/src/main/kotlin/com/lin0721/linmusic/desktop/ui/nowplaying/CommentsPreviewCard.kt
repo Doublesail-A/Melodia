@@ -1,5 +1,7 @@
 package com.lin0721.linmusic.desktop.ui.nowplaying
 
+import com.lin0721.linmusic.core.comment.visibleComments
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,7 +24,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.remember
+import org.koin.java.KoinJavaComponent.getKoin
 import com.lin0721.linmusic.core.i18n.S
+import com.lin0721.linmusic.core.preferences.SettingsPreferences
 import com.lin0721.linmusic.core.comment.presentation.previewComments
 import com.lin0721.linmusic.core.comment.ui.CommentsState
 import com.lin0721.linmusic.desktop.ui.comments.CommentRow
@@ -40,7 +45,7 @@ fun CommentsPreviewCard(
 ) {
     val title = if (state is CommentsState.Success) S.desktop.commentsTitleWithCount(state.total) else S.playlist.commentsDesc
     InfoCard(title, modifier.clip(RoundedCornerShape(8.dp)).pointerHoverIcon(PointerIcon.Hand).clickable(onClick = onOpen)) {
-        when (state) {
+        when (val state = remember { getKoin().get<SettingsPreferences>() }.commentFilters.visibleComments(state)) {
             is CommentsState.Loading -> Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = DesktopColors.Accent, modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
             }

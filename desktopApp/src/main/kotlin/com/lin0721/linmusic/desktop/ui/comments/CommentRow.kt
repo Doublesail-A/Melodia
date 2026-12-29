@@ -1,5 +1,8 @@
 package com.lin0721.linmusic.desktop.ui.comments
 
+import com.lin0721.linmusic.core.ui.icons.Close
+
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
@@ -44,7 +47,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.rememberCoroutineScope
+import org.koin.java.KoinJavaComponent.getKoin
 import com.lin0721.linmusic.core.i18n.S
+import kotlinx.coroutines.launch
+import com.lin0721.linmusic.core.preferences.SettingsPreferences
 import com.lin0721.linmusic.core.comment.presentation.formatLikedCount
 import com.lin0721.linmusic.core.comment.presentation.quotedReplyText
 import com.lin0721.linmusic.core.model.CommentItem
@@ -85,6 +92,8 @@ fun CommentRow(
     val hoverSource = remember { MutableInteractionSource() }
     val hovered by hoverSource.collectIsHoveredAsState()
     var rowHeightPx by remember { mutableIntStateOf(0) }
+    val filters = remember { getKoin().get<SettingsPreferences>() }.commentFilters
+    val filterScope = rememberCoroutineScope()
     var contextMenuOffset by remember { mutableStateOf<DpOffset?>(null) }
     var menuOpen by remember { mutableStateOf(false) }
     val clipboard = LocalClipboardManager.current
@@ -145,6 +154,7 @@ fun CommentRow(
                             canReply = onReply != null,
                             canDelete = onDelete != null,
                             onDismiss = { menuOpen = false },
+                            onBlock = { filterScope.launch { filters.block(comment.user) } },
                             onCopy = { clipboard.setText(AnnotatedString(comment.content)) },
                             onReply = { onReply?.invoke() },
                             onDelete = { onDelete?.invoke() }
@@ -157,6 +167,7 @@ fun CommentRow(
                             canReply = onReply != null,
                             canDelete = onDelete != null,
                             onDismiss = { contextMenuOffset = null },
+                            onBlock = { filterScope.launch { filters.block(comment.user) } },
                             onCopy = { clipboard.setText(AnnotatedString(comment.content)) },
                             onReply = { onReply?.invoke() },
                             onDelete = { onDelete?.invoke() }
@@ -223,12 +234,21 @@ private fun CommentMenu(
     canReply: Boolean,
     canDelete: Boolean,
     onDismiss: () -> Unit,
+    onBlock: () -> Unit,
     onCopy: () -> Unit,
     onReply: () -> Unit,
     onDelete: () -> Unit
 ) {
     DesktopMenu(expanded = expanded, onDismiss = onDismiss, offset = offset, width = 160.dp) {
         SimpleMenuItem(S.social.comment.actionCopy, icon = MelodiaIcons.Copy, onClick = { onDismiss(); onCopy() })
+        SimpleMenuItem(
+            text = S.social.comment.blockAuthor,
+            icon = MelodiaIcons.Close,
+            onClick = {
+                onDismiss()
+                onBlock()
+            }
+        )
         if (canReply) SimpleMenuItem(S.social.comment.actionReply, icon = MelodiaIcons.Reply, onClick = { onDismiss(); onReply() })
         if (canDelete) SimpleMenuItem(S.common.delete, icon = MelodiaIcons.Delete, danger = true, onClick = { onDismiss(); onDelete() })
     }
