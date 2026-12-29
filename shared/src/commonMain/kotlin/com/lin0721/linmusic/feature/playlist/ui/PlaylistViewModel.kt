@@ -380,6 +380,8 @@ class PlaylistViewModel(
         initialValue = null
     )
 
+    val showLocatePlaying = settingsPreferences?.showLocatePlaying ?: kotlinx.coroutines.flow.flowOf(true)
+
     private val platformEnablement: PlatformEnablement = PlatformEnablement(settingsPreferences)
 
     val enabledPlatforms: StateFlow<Set<MusicPlatform>> = platformEnablement.observeEnabledPlatforms().stateIn(

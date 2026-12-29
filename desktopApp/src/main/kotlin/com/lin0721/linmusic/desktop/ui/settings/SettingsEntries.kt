@@ -473,6 +473,7 @@ internal fun settingsEntries(
     val hotSearchEnabled by common.hotSearchEnabled.collectAsState()
     val playlistTagsEnabled by common.playlistTagsEnabled.collectAsState()
     val searchSuggestionEnabled by common.searchSuggestionEnabled.collectAsState()
+    val showLocate by common.showLocatePlaying.collectAsState()
     val homeRecentPlayEnabled by common.homeRecentPlayEnabled.collectAsState()
     val showPlaybackQuality by common.showPlaybackQuality.collectAsState()
     val showSongMaxQuality by common.showSongMaxQuality.collectAsState()
@@ -1185,6 +1186,16 @@ internal fun settingsEntries(
                     fontRepository = remember { koin.get() },
                     settingsPreferences = remember { koin.get() }
                 )
+            }
+        )
+        add(
+            rowEntry(
+                "locatePlaying", SettingsCategory.Interface, S.settings.showLocateTitle,
+                subtitle = S.settings.showLocateSubtitle,
+                keywords = listOf(S.playlist.locatePlayingDesc),
+                group = SIMPLIFY_GROUP
+            ) {
+                SettingSwitch(showLocate, onChange = common::updateShowLocatePlaying)
             }
         )
         add(

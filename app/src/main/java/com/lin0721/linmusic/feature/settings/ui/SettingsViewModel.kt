@@ -257,6 +257,7 @@ class SettingsViewModel(
 
     val predictiveBackEnabled = settingsPreferences.predictiveBackEnabled.asState(false)
 
+    val showLocatePlaying = settingsPreferences.showLocatePlaying.asState(true)
     val playlistTrackIndexEnabled = settingsPreferences.playlistTrackIndexEnabled.asState(false)
     val alwaysShowLikedBadge = settingsPreferences.alwaysShowLikedBadge.asState(true)
 
@@ -633,6 +634,7 @@ class SettingsViewModel(
 
     fun updatePredictiveBackEnabled(enabled: Boolean) = launchSave { settingsPreferences.savePredictiveBackEnabled(enabled) }
 
+    fun updateShowLocatePlaying(show: Boolean) = launchSave { settingsPreferences.saveShowLocatePlaying(show) }
     fun updatePlaylistTrackIndexEnabled(enabled: Boolean) = launchSave { settingsPreferences.savePlaylistTrackIndexEnabled(enabled) }
     fun updateAlwaysShowLikedBadge(enabled: Boolean) = launchSave { settingsPreferences.saveAlwaysShowLikedBadge(enabled) }
 

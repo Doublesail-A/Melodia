@@ -384,6 +384,8 @@ object ZhCnStrings : MelodiaStrings {
         override val predictiveBackTitle = "预见式返回动画（测试）"
         override val predictiveBackSubtitle = "返回手势跟手预览上一级"
         override val playlistTrackIndexTitle = "歌单显示序号"
+        override val showLocateTitle = "显示定位当前歌曲按钮"
+        override val showLocateSubtitle = "当前歌曲不在可视区域时显示定位按钮"
         override val playlistTrackIndexSubtitle = "在歌单和推荐歌曲的每首歌前显示序号"
         override val alwaysShowLikedBadgeTitle = "常驻显示已喜欢标记"
         override val alwaysShowLikedBadgeSubtitle = "关闭后歌曲列表不再显示收藏按钮，播放页与迷你播放条不受影响"
@@ -540,6 +542,7 @@ object ZhCnStrings : MelodiaStrings {
             SettingsSearchEntryText("appearance_ui_animations", "APPEARANCE", 0, "界面过渡动画", "动画 切页"),
             SettingsSearchEntryText("appearance_predictive_back", "APPEARANCE", 0, "预见式返回动画（测试）", "返回 手势 预览 动画 测试"),
             SettingsSearchEntryText("appearance_track_index", "APPEARANCE", 0, "歌单显示序号", "编号 列表"),
+            SettingsSearchEntryText("appearance_locate_playing", "APPEARANCE", 0, "显示定位当前歌曲按钮", "播放 滚动 定位 歌单 日推"),
             SettingsSearchEntryText("appearance_liked_badge", "APPEARANCE", 0, "常驻显示已喜欢标记", "喜欢 红心 收藏 列表"),
             SettingsSearchEntryText("appearance_bottom_bar", "APPEARANCE", 1, "底栏自定义", "底部导航栏 标签 图标"),
             SettingsSearchEntryText("appearance_bottom_bar_gradient", "APPEARANCE", 1, "底栏渐变透明", "底栏 底部导航栏 渐变 透明 模糊"),

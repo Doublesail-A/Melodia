@@ -210,6 +210,7 @@ class SettingsPreferences(
         private val KEY_UI_ANIMATIONS_ENABLED = booleanPreferencesKey("ui_animations_enabled")
         // 预见式返回动画开关，默认 false
         private val KEY_PREDICTIVE_BACK_ENABLED = booleanPreferencesKey("predictive_back_enabled")
+        private val KEY_SHOW_LOCATE = booleanPreferencesKey("show_locate_playing")
         // 歌单与推荐歌曲显示序号，默认 false
         private val KEY_PLAYLIST_TRACK_INDEX_ENABLED = booleanPreferencesKey("playlist_track_index_enabled")
         // 用户主动忽略的更新版本 tag，默认空串表示未忽略任何版本
@@ -1035,6 +1036,12 @@ class SettingsPreferences(
         dataStore.edit { prefs ->
             prefs[KEY_PREDICTIVE_BACK_ENABLED] = enabled
         }
+    }
+
+    val showLocatePlaying: Flow<Boolean> = dataStore.data.map { it[KEY_SHOW_LOCATE] ?: true }
+
+    suspend fun saveShowLocatePlaying(show: Boolean) {
+        dataStore.edit { it[KEY_SHOW_LOCATE] = show }
     }
 
     // 歌单序号开关 Flow

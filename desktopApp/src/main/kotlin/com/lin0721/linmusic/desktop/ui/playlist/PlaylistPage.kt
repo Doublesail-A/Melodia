@@ -681,7 +681,8 @@ private fun PlaylistContent(
             }
         }
     }
-    val showLocateButton = belongsToPlaylist && !isTargetVisible && !selection.active && !reorder.isDragging
+    val showLocate by viewModel.showLocatePlaying.collectAsState(false)
+    val showLocateButton = showLocate && belongsToPlaylist && !isTargetVisible && !selection.active && !reorder.isDragging
 
     val motion = LocalUiMotion.current
     var pendingLocateId by remember(pageKey, targetTrackId) { mutableStateOf<Long?>(null) }

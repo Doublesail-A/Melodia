@@ -143,6 +143,8 @@ interface SettingsStrings {
     val predictiveBackTitle: String
     val predictiveBackSubtitle: String
     val playlistTrackIndexTitle: String
+    val showLocateTitle: String
+    val showLocateSubtitle: String
     val playlistTrackIndexSubtitle: String
     val alwaysShowLikedBadgeTitle: String
     val alwaysShowLikedBadgeSubtitle: String

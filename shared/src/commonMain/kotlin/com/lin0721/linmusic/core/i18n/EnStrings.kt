@@ -391,6 +391,8 @@ object EnStrings : MelodiaStrings {
         override val predictiveBackTitle = "Predictive Back (Experimental)"
         override val predictiveBackSubtitle = "Preview the previous screen while swiping back"
         override val playlistTrackIndexTitle = "Show Track Numbers"
+        override val showLocateTitle = "Show current track locator"
+        override val showLocateSubtitle = "Show a shortcut when the current track is off screen"
         override val playlistTrackIndexSubtitle = "Display track numbers in playlists and recommendations"
         override val alwaysShowLikedBadgeTitle = "Always Show Liked Badge"
         override val alwaysShowLikedBadgeSubtitle = "Hide the like button in song lists; player and mini-player stay unchanged"
@@ -547,6 +549,7 @@ object EnStrings : MelodiaStrings {
             SettingsSearchEntryText("appearance_ui_animations", "APPEARANCE", 0, "UI Animations", "motion transition"),
             SettingsSearchEntryText("appearance_predictive_back", "APPEARANCE", 0, "Predictive Back (Experimental)", "back gesture preview animation"),
             SettingsSearchEntryText("appearance_track_index", "APPEARANCE", 0, "Show Track Numbers", "index number list"),
+            SettingsSearchEntryText("appearance_locate_playing", "APPEARANCE", 0, "Show current track locator", "playing scroll locate playlist daily"),
             SettingsSearchEntryText("appearance_liked_badge", "APPEARANCE", 0, "Always Show Liked Badge", "heart favorite song list"),
             SettingsSearchEntryText("appearance_bottom_bar", "APPEARANCE", 1, "Customize Bottom Bar", "navigation bar tabs icons"),
             SettingsSearchEntryText("appearance_bottom_bar_gradient", "APPEARANCE", 1, "Gradient Bottom Bar", "bottom bar gradient transparent blur"),

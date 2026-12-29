@@ -58,6 +58,7 @@ fun AppearanceSettingsView(viewModel: SettingsViewModel) {
     val themeSettings by viewModel.themeSettings.collectAsStateWithLifecycle()
     val uiAnimationsEnabled by viewModel.uiAnimationsEnabled.collectAsStateWithLifecycle()
     val predictiveBackEnabled by viewModel.predictiveBackEnabled.collectAsStateWithLifecycle()
+    val showLocate by viewModel.showLocatePlaying.collectAsStateWithLifecycle()
     val playlistTrackIndexEnabled by viewModel.playlistTrackIndexEnabled.collectAsStateWithLifecycle()
     val alwaysShowLikedBadge by viewModel.alwaysShowLikedBadge.collectAsStateWithLifecycle()
     val homeRecentPlayEnabled by viewModel.homeRecentPlayEnabled.collectAsStateWithLifecycle()
@@ -187,6 +188,13 @@ fun AppearanceSettingsView(viewModel: SettingsViewModel) {
                         subtitle = settingsStrings.playlistTrackIndexSubtitle,
                         checked = playlistTrackIndexEnabled,
                         onCheckedChange = { viewModel.updatePlaylistTrackIndexEnabled(it) }
+                    )
+                    HorizontalDivider(color = MelodiaColors.Divider)
+                    SettingsSwitchRow(
+                        title = settingsStrings.showLocateTitle,
+                        subtitle = settingsStrings.showLocateSubtitle,
+                        checked = showLocate,
+                        onCheckedChange = viewModel::updateShowLocatePlaying
                     )
                     HorizontalDivider(color = MelodiaColors.Divider)
                     SettingsSwitchRow(

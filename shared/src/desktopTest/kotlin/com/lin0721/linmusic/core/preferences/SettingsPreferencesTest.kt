@@ -37,6 +37,13 @@ class SettingsPreferencesTest {
     }
 
     @Test
+    fun locatorIsEnabledByDefaultAndCanBeHidden() = runBlocking {
+        assertEquals(true, settings.showLocatePlaying.first())
+        settings.saveShowLocatePlaying(false)
+        assertEquals(false, settings.showLocatePlaying.first())
+    }
+
+    @Test
     fun fullScreenLyricKeepScreenOnDefaultsToFalseAndPersists() = runBlocking {
         assertFalse(settings.fullScreenLyricKeepScreenOn.first())
 

@@ -83,6 +83,7 @@ fun PlaylistContent(
     likedSongIds: Set<Long>,
     unplayableIds: Set<Long> = emptySet(),
     externalPlatforms: Map<Long, MusicPlatform> = emptyMap(),
+    showLocate: Boolean = true,
     showTrackIndex: Boolean = false,
     collectState: PlaylistCollectState,
     isLoggedIn: Boolean,
@@ -267,7 +268,7 @@ fun PlaylistContent(
             listState.layoutInfo.visibleItemsInfo.any { it.index == itemIndex }
         }
     }
-    val showLocateButton = belongsToPlaylist && !songsHidden && !isTargetVisibleOnScreen
+    val showLocateButton = showLocate && belongsToPlaylist && !songsHidden && !isTargetVisibleOnScreen
 
     // 从封面提取的主色调，默认为深灰色
     var dominantColor by remember { mutableStateOf(FallbackBase) }

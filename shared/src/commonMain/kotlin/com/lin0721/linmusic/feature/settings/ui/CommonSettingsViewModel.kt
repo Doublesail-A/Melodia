@@ -84,6 +84,7 @@ class CommonSettingsViewModel(
     val playlistTagsEnabled = settingsPreferences.playlistTagsEnabled.asState(true)
     val searchSuggestionEnabled = settingsPreferences.searchSuggestionEnabled.asState(true)
     val homeRecentPlayEnabled = settingsPreferences.homeRecentPlayEnabled.asState(true)
+    val showLocatePlaying = settingsPreferences.showLocatePlaying.asState(true)
     val showPlaybackQuality = settingsPreferences.showPlaybackQuality.asState(false)
     val showSongMaxQuality = settingsPreferences.showSongMaxQuality.asState(false)
     val showSongVipBadge = settingsPreferences.showSongVipBadge.asState(true)
@@ -175,6 +176,7 @@ class CommonSettingsViewModel(
 
     fun updateHomeRecentPlayEnabled(enabled: Boolean) = launchSave { settingsPreferences.saveHomeRecentPlayEnabled(enabled) }
 
+    fun updateShowLocatePlaying(show: Boolean) = launchSave { settingsPreferences.saveShowLocatePlaying(show) }
     fun updateShowPlaybackQuality(show: Boolean) = launchSave { settingsPreferences.saveShowPlaybackQuality(show) }
 
     fun updateShowSongMaxQuality(show: Boolean) = launchSave { settingsPreferences.saveShowSongMaxQuality(show) }
