@@ -97,6 +97,7 @@ internal fun RouteContent(
             controller = controller
         )
         DesktopRoute.DailyRecommend -> DailyRecommendPage(
+            settings = deps.desktopSettingsViewModel,
             viewModel = frameHost.pageViewModel(entry, factory, toasts = { it.toastEvent }),
             controller = controller,
             songActions = deps.songActions

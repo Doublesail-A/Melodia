@@ -43,6 +43,8 @@ interface DesktopStrings {
     val shortcutLocalMusic: String
     val shortcutRoamingDisabledHint: String
     val shortcutsMenuHeader: String
+    val pinDailyShortcut: String
+    val hideDailyShortcut: String
     val expandLibraryDesc: String
     val collapseLibraryDesc: String
     val restoreLibraryDesc: String

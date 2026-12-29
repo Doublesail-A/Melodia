@@ -15,6 +15,16 @@ class LibraryShortcutLayoutTest {
     private lateinit var dir: File
     private lateinit var preferences: DesktopPreferences
 
+    @Test
+    fun pinHiddenShortcutOnceAndPreserveOtherSettings() {
+        val daily = LibraryShortcut.DAILY_RECOMMEND
+        val layout = LibraryShortcutLayout.setVisible(LibraryShortcutLayout.DEFAULT, daily, false)
+        val pinned = LibraryShortcutLayout.pinFirst(layout, daily)
+        assertEquals(LibraryShortcutSetting(daily, true), pinned.first())
+        assertEquals(layout.filterNot { it.item == daily }, pinned.drop(1))
+        assertEquals(pinned, LibraryShortcutLayout.pinFirst(pinned, daily))
+    }
+
     @Before
     fun setUp() {
         dir = Files.createTempDirectory("melodia-library-shortcuts-test").toFile()

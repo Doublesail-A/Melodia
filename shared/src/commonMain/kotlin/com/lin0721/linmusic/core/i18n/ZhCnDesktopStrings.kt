@@ -41,6 +41,8 @@ internal object ZhCnDesktopStrings : DesktopStrings {
     override val shortcutLocalMusic = "本地音乐"
     override val shortcutRoamingDisabledHint = "相似歌曲漫游（请先播放一首云端歌曲）"
     override val shortcutsMenuHeader = "快捷入口"
+    override val pinDailyShortcut = "将每日推荐置顶到音乐库快捷入口"
+    override val hideDailyShortcut = "从音乐库快捷入口移除每日推荐"
     override val expandLibraryDesc = "展开音乐库"
     override val collapseLibraryDesc = "收起音乐库"
     override val restoreLibraryDesc = "收回音乐库"

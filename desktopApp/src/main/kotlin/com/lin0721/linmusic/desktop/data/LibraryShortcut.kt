@@ -63,6 +63,9 @@ object LibraryShortcutLayout {
         return distinct + missing
     }
 
+    fun pinFirst(layout: List<LibraryShortcutSetting>, item: LibraryShortcut): List<LibraryShortcutSetting> =
+        listOf(LibraryShortcutSetting(item, true)) + normalize(layout).filterNot { it.item == item }
+
     fun setVisible(
         layout: List<LibraryShortcutSetting>,
         item: LibraryShortcut,

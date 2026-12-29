@@ -93,6 +93,9 @@ import com.lin0721.linmusic.core.ui.icons.PlaylistAdd
 import com.lin0721.linmusic.core.ui.icons.Queue
 import com.lin0721.linmusic.core.ui.icons.Shuffle
 import com.lin0721.linmusic.core.ui.icons.Tune
+import com.lin0721.linmusic.desktop.data.LibraryShortcut
+import com.lin0721.linmusic.desktop.data.LibraryShortcutLayout
+import com.lin0721.linmusic.desktop.ui.settings.DesktopSettingsViewModel
 import com.lin0721.linmusic.desktop.data.DesktopResourceProvider
 import com.lin0721.linmusic.desktop.ui.components.Cover
 import com.lin0721.linmusic.desktop.ui.components.DesktopDialog
@@ -182,6 +185,7 @@ internal fun formatTodayBadge(date: LocalDate = LocalDate.now()): String {
 
 @Composable
 fun DailyRecommendPage(
+    settings: DesktopSettingsViewModel,
     viewModel: DailyRecommendViewModel,
     controller: PlaybackController,
     songActions: SongActionSources,
@@ -207,6 +211,7 @@ fun DailyRecommendPage(
             modifier = modifier.fillMaxSize()
         )
         is DailyRecommendUiState.Ready -> DailyRecommendReadyContent(
+            settings = settings,
             state = state,
             viewModel = viewModel,
             controller = controller,
@@ -218,6 +223,7 @@ fun DailyRecommendPage(
 
 @Composable
 private fun DailyRecommendReadyContent(
+    settings: DesktopSettingsViewModel,
     state: DailyRecommendUiState.Ready,
     viewModel: DailyRecommendViewModel,
     controller: PlaybackController,
@@ -313,6 +319,7 @@ private fun DailyRecommendReadyContent(
             }
             item(key = "actions") {
                 DailyRecommendActionRow(
+                    settings = settings,
                     canPlay = canPlay,
                     isStyleSource = isStyleSource,
                     query = query,
@@ -867,6 +874,7 @@ private fun HeroArrowButton(
 
 @Composable
 private fun DailyRecommendActionRow(
+    settings: DesktopSettingsViewModel,
     canPlay: Boolean,
     isStyleSource: Boolean,
     query: String,
@@ -909,6 +917,29 @@ private fun DailyRecommendActionRow(
                 onClick = { if (canPlay) moreOpen = true }
             )
             DesktopMenu(expanded = moreOpen, onDismiss = { moreOpen = false }) {
+                val shortcuts by settings.libraryShortcuts.collectAsState()
+                val daily = LibraryShortcut.DAILY_RECOMMEND
+                val visible = shortcuts.filter { it.visible }.map { it.item }
+                if (visible.firstOrNull() != daily) {
+                    SimpleMenuItem(
+                        text = S.desktop.pinDailyShortcut,
+                        icon = MelodiaIcons.Calendar,
+                        onClick = {
+                            moreOpen = false
+                            settings.updateLibraryShortcuts(LibraryShortcutLayout.pinFirst(shortcuts, daily))
+                        }
+                    )
+                }
+                if (daily in visible) {
+                    SimpleMenuItem(
+                        text = S.desktop.hideDailyShortcut,
+                        icon = MelodiaIcons.Calendar,
+                        onClick = {
+                            moreOpen = false
+                            settings.updateLibraryShortcuts(LibraryShortcutLayout.setVisible(shortcuts, daily, false))
+                        }
+                    )
+                }
                 SimpleMenuItem(
                     text = S.home.dailyAddAllToPlaylist,
                     icon = MelodiaIcons.PlaylistAdd,
