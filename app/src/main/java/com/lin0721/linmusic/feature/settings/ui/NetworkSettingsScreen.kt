@@ -1,6 +1,5 @@
 package com.lin0721.linmusic.feature.settings.ui
 
-import com.lin0721.linmusic.core.lanlink.RelayEditor
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -137,10 +136,7 @@ fun NetworkSettingsView(viewModel: SettingsViewModel) {
 
                 if (lanLinkEnabled) {
                     HorizontalDivider(color = MelodiaColors.Divider)
-                    RelayEditor(
-                        viewModel.lanLinkRelay, viewModel::saveLanLinkRelay,
-                        MelodiaColors.TextPrimary, MelodiaColors.Surface, MelodiaColors.AccentText
-                    )
+                    RelaySettingsEditor(viewModel.lanLinkRelay, viewModel::saveLanLinkRelay)
                     HorizontalDivider(color = MelodiaColors.Divider)
                     SettingsSwitchRow(
                         title = ns.lanKeepaliveTitle,

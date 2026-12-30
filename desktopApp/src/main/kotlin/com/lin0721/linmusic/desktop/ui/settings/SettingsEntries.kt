@@ -14,7 +14,6 @@ import com.lin0721.linmusic.desktop.ui.player.PlayerButtonSlotTarget
 import com.lin0721.linmusic.desktop.ui.player.playerSlotIcon
 import com.lin0721.linmusic.desktop.ui.player.replacePlayerButtonSlot
 import com.lin0721.linmusic.core.plugin.LocalPluginCards
-import com.lin0721.linmusic.core.lanlink.RelayEditor
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -1531,10 +1530,7 @@ internal fun settingsEntries(
                     keywords = listOf("TLS", S.settingsDetail.networkStorage.relayButton),
                     group = LAN_LINK_GROUP
                 ) {
-                    RelayEditor(
-                        common.lanLinkRelay, common::saveLanLinkRelay,
-                        DesktopColors.TextPrimary, DesktopColors.PopupSurface, DesktopColors.AccentText
-                    )
+                    RelaySettingsEditor(common.lanLinkRelay, common::saveLanLinkRelay)
                 }
             )
             add(
