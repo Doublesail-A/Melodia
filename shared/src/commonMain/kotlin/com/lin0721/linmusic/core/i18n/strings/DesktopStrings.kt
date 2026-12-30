@@ -246,6 +246,13 @@ interface DesktopStrings {
     val releaseExclusiveHint: String
     val releaseExclusiveDelay: String
     val releaseExclusiveNow: String
+    val autoYieldTitle: String
+    val autoYieldHint: String
+    val yieldSharedTitle: String
+    val yieldSharedHint: String
+    val yieldPaused: String
+    val yieldShared: String
+    val yieldRestored: String
     val exclusiveOutputSubtitle: String
     val exclusiveOutputFallbackToast: String
     val dlnaDeviceSectionTitle: String

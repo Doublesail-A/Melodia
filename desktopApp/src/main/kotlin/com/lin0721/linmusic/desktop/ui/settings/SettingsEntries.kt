@@ -509,6 +509,8 @@ internal fun settingsEntries(
     val crossfadeDurationMs by common.crossfadeDurationMs.collectAsState()
     val smartCrossfadeEnabled by common.smartCrossfadeEnabled.collectAsState()
     val loudnessNormalizationEnabled by common.loudnessNormalizationEnabled.collectAsState()
+    val autoYield by common.autoYieldExclusive.collectAsState()
+    val yieldShared by common.yieldToShared.collectAsState()
     val releaseExclusive by common.releaseExclusiveOnPause.collectAsState()
     val releaseDelay by common.exclusiveReleaseSeconds.collectAsState()
     val exclusiveOutput by common.exclusiveOutput.collectAsState()
@@ -865,6 +867,28 @@ internal fun settingsEntries(
             }
         )
         if (exclusiveOutput) {
+            if (System.getProperty("os.name").startsWith("Windows", ignoreCase = true)) {
+                add(
+                    rowEntry(
+                        "autoYieldExclusive", SettingsCategory.Playback, S.desktop.autoYieldTitle,
+                        subtitle = S.desktop.autoYieldHint,
+                        keywords = listOf(S.desktop.kwExclusiveLabel, "wasapi")
+                    ) {
+                        SettingSwitch(autoYield, onChange = common::updateAutoYieldExclusive)
+                    }
+                )
+                if (autoYield) {
+                    add(
+                        rowEntry(
+                            "yieldShared", SettingsCategory.Playback, S.desktop.yieldSharedTitle,
+                            subtitle = S.desktop.yieldSharedHint,
+                            keywords = listOf(S.desktop.kwExclusiveLabel, "wasapi")
+                        ) {
+                            SettingSwitch(yieldShared, onChange = common::updateYieldToShared)
+                        }
+                    )
+                }
+            }
             add(
                 rowEntry(
                     "releaseExclusive", SettingsCategory.Playback, S.desktop.releaseExclusiveTitle,

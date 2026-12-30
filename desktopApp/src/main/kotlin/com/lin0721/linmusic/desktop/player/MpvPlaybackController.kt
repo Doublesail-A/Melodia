@@ -83,6 +83,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import com.lin0721.linmusic.desktop.platform.windows.audio.outputActivity
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -258,7 +261,12 @@ class MpvPlaybackController(
     private var consecutiveFailures = 0
 
     // mpv 已载入的曲目；冷启动恢复出的曲目只有元数据，首次播放时才取地址载入
+    private val hasLoadedSong = MutableStateFlow(false)
     private var loadedSongId: Long? = null
+        set(value) {
+            field = value
+            hasLoadedSong.value = value != null
+        }
     private var loadedTrackId: TrackId? = null
     // 已载入曲目的播放地址，供尾部分析读取
     private var loadedUrl: String? = null
@@ -301,6 +309,10 @@ class MpvPlaybackController(
     @Volatile private var exclusiveEnabled = false
     private var releaseDelaySeconds: Int? = null
     private var releaseJob: Job? = null
+    private var monitorJob: Job? = null
+    private val arbitrator = ExclusiveOutputArbitrator()
+    private val supportsYield = System.getProperty("os.name").startsWith("Windows", true) && engineOptions["ao"] != "null"
+    private var parked = false
 
     // DLNA 投放状态：非空时出声与控制路由到远端渲染会话，本机 mpv 停止解码
     @Volatile private var activeDlnaSession: DlnaCastSession? = null
@@ -369,10 +381,32 @@ class MpvPlaybackController(
         }
         scope.launch {
             settingsPreferences.exclusiveOutput.distinctUntilChanged().collect { enabled ->
+                arbitrator.reset()
                 exclusiveEnabled = enabled
                 if (enabled) abortCrossfadePlan()
-                engine.setExclusive(enabled)
+                if (!parked) engine.setExclusive(enabled)
                 scheduleExclusiveRelease()
+            }
+        }
+        if (supportsYield) {
+            monitorJob = scope.launch {
+                combine(
+                    settingsPreferences.exclusiveOutput, settingsPreferences.autoYieldExclusive,
+                    settingsPreferences.yieldToShared, _audioDevice, hasLoadedSong
+                ) { exclusive, enabled, shared, device, loaded ->
+                    if (exclusive && enabled && loaded) device to shared else null
+                }.distinctUntilChanged().collectLatest { config ->
+                    if (config == null) {
+                        if (arbitrator.sharing && loadedSongId != null && exclusiveEnabled) restoreExclusive()
+                        return@collectLatest
+                    }
+                    val (device, shared) = config
+                    outputActivity(device)
+                        .catch { AppLogger.w(TAG, "系统音频会话监测不可用", it) }
+                        .collect { activity ->
+                            if (device == _audioDevice.value) handleOutputActivity(activity, shared)
+                        }
+                }
             }
         }
         scope.launch {
@@ -533,6 +567,7 @@ class MpvPlaybackController(
         startPositionMs: Long
     ) {
         if (items.isEmpty()) return
+        manualPlayback()
         val seq = ++intelligenceRequestSeq
         playQueueInternal(items, startIndex, playContext, source, startPositionMs)
         if (playContext == null && intelligencePreferred &&
@@ -736,6 +771,7 @@ class MpvPlaybackController(
 
     override fun playAtIndex(index: Int) {
         if (index !in 0 until playbackQueue.size) return
+        manualPlayback()
         consecutiveFailures = 0
         if (index == playbackQueue.currentIndex.value) {
             val currentItem = playbackQueue.currentItem()
@@ -830,6 +866,7 @@ class MpvPlaybackController(
         _playWhenReady.value = false
         _isPlaying.value = false
         engine.stop()
+        if (arbitrator.sharing) restoreExclusive()
         releaseCurrentProxyToken()
         loadedSongId = null
         loadedTrackId = null
@@ -868,7 +905,7 @@ class MpvPlaybackController(
         saveQueueState()
     }
 
-    // 保留队列、曲目与进度。resume 会走未加载曲目的正常起播路径。
+    // 暂停后按设置释放，恢复或切歌会取消旧计时。
     private fun scheduleExclusiveRelease() {
         releaseJob?.cancel()
         val seconds = releaseDelaySeconds ?: return
@@ -876,18 +913,73 @@ class MpvPlaybackController(
         if (!engine.exclusive || _playWhenReady.value || activeDlnaSession != null) return
         releaseJob = scope.launch {
             delay(seconds * 1_000L)
-            if (loadedSongId == songId && !_playWhenReady.value) releaseIdleOutput()
+            if (loadedSongId == songId && !_playWhenReady.value) releaseIdleOutput(keepLoaded = true)
         }
     }
 
-    private fun releaseIdleOutput() {
-        if (releaseDelaySeconds == null || !engine.exclusive || activeDlnaSession != null || loadedSongId == null) return
+    private fun manualPlayback() {
+        if (!exclusiveEnabled) return
+        if (arbitrator.sharing) restoreExclusive()
+        arbitrator.manualResume(System.nanoTime() / 1_000_000)
+    }
+
+    private fun restoreExclusive() {
+        arbitrator.reset()
+        engine.setExclusive(true)
+    }
+
+    private fun handleOutputActivity(activity: OutputActivity, shared: Boolean) {
+        if (!exclusiveEnabled || parked || activeDlnaSession != null || loadedSongId == null) return
+        if (!engine.exclusive && !arbitrator.sharing) return // 独占初始化失败，沿用原有回退逻辑。
+        val playing = _playWhenReady.value
+        when (arbitrator.update(activity, System.nanoTime() / 1_000_000, playing, shared)) {
+            OutputAction.NONE -> Unit
+            OutputAction.PAUSE -> {
+                if (playing) pause()
+                releaseJob?.cancel()
+                releaseIdleOutput(keepLoaded = true, external = true)
+                _messages.tryEmit(AppI18n.current.desktop.yieldPaused)
+            }
+            OutputAction.SHARE -> {
+                engine.setExclusive(false)
+                _messages.tryEmit(AppI18n.current.desktop.yieldShared)
+            }
+            OutputAction.RESTORE -> {
+                restoreExclusive()
+                _messages.tryEmit(AppI18n.current.desktop.yieldRestored)
+            }
+        }
+    }
+
+    // 临时切换不写入输出设备偏好。暂停时保留解复用器、地址与缓存；自然结束仍正常卸载。
+    private fun restoreParkedOutput() {
+        if (!parked) return
+        parked = false
+        if (!engine.setAudioDevice(_audioDevice.value)) engine.setAudioDevice(AUTO_AUDIO_DEVICE)
+        engine.setExclusive(exclusiveEnabled)
+        hasLoadedSong.value = loadedSongId != null
+    }
+
+    private fun releaseIdleOutput(keepLoaded: Boolean = false, external: Boolean = false) {
+        if ((!external && releaseDelaySeconds == null) || activeDlnaSession != null || loadedSongId == null) return
+        if (parked || (!engine.exclusive && !arbitrator.sharing)) return
         pauseClock()
         _isPlaying.value = false
+        arbitrator.reset()
+        if (keepLoaded && supportsYield) {
+            engine.setExclusive(false)
+            if (engine.setAudioDevice("null")) {
+                parked = true
+                hasLoadedSong.value = false
+                saveState()
+                return
+            }
+        }
         loadedSongId = null
         loadedTrackId = null
         loadedUrl = null
         engine.stop()
+        if (exclusiveEnabled && !engine.exclusive) engine.setExclusive(true)
         releaseCurrentProxyToken()
         clearQuality()
         saveState()
@@ -904,6 +996,7 @@ class MpvPlaybackController(
         }
         _playWhenReady.value = false
         engine.setPaused(true)
+        if (arbitrator.sharing) releaseIdleOutput(keepLoaded = true, external = true)
         scheduleExclusiveRelease()
         saveState()
     }
@@ -918,6 +1011,8 @@ class MpvPlaybackController(
             scope.launch { dlna.play() }
             return
         }
+        manualPlayback()
+        restoreParkedOutput()
         val current = playbackQueue.currentItem()
         // 恢复出的曲目尚未载入，按记录的进度取地址起播
         if (current != null && loadedSongId != current.songId) {
@@ -1091,6 +1186,7 @@ class MpvPlaybackController(
 
     // 退出时同步落盘，异步写入来不及在进程结束前完成
     override fun release() {
+        monitorJob?.cancel()
         releaseJob?.cancel()
         decryptPromptCoordinator.clear()
         restoreQualityJob?.cancel()
@@ -1363,7 +1459,7 @@ class MpvPlaybackController(
                 nextIndex(fromUser = false)?.let { playIndex(it, startPositionFor(it)) } ?: run {
                     _isPlaying.value = false
                     _playWhenReady.value = false
-                    releaseIdleOutput()
+                    releaseIdleOutput(external = arbitrator.sharing)
                 }
             }
         }
@@ -1524,6 +1620,7 @@ class MpvPlaybackController(
         // 流参数就绪前先发布接口声明档位
         publishQuality(mediaId, null)
         val gainDb = resolveGainDb(item.effectiveTrackId, item.songId, playback.url)
+        restoreParkedOutput()
         loadedSongId = item.songId
         loadedTrackId = item.effectiveTrackId
         loadedUrl = playback.url
