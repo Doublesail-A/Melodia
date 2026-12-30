@@ -10,6 +10,7 @@ import com.lin0721.linmusic.core.songquality.LocalDownloadedQualities
 import com.lin0721.linmusic.core.songquality.LocalSongQualityCache
 import com.lin0721.linmusic.desktop.ui.plugin.PluginConfirmDialog
 import com.lin0721.linmusic.core.plugin.LocalPlayerLayouts
+import com.lin0721.linmusic.desktop.ui.track.LocalTrackPlayback
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -350,6 +351,7 @@ fun WindowScope.MelodiaDesktopApp(
         LocalWindowDragArea provides windowDragArea,
         LocalCurrentAccountPlatform provides currentAccountPlatform,
         LocalDesktopNavigator provides navigator,
+        LocalTrackPlayback provides controller.isPlaying,
         LocalPlayerLayouts provides pluginLayouts.specs,
         LocalPluginCards provides pluginCards,
         LocalPluginCommands provides deps.pluginCommands,

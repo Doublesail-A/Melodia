@@ -15,6 +15,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import com.lin0721.linmusic.core.ui.components.PlayingEqualizerBars
 import com.lin0721.linmusic.desktop.ui.components.LocalUiMotion
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -126,6 +127,7 @@ import com.lin0721.linmusic.core.ui.icons.Album
 import com.lin0721.linmusic.core.ui.icons.Comment
 import com.lin0721.linmusic.core.ui.icons.Group
 import com.lin0721.linmusic.core.ui.icons.HeartBroken
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
@@ -510,6 +512,11 @@ private fun TrackRowLeadingContent(
                 tint = DesktopColors.TextPrimary,
                 modifier = Modifier.size(22.dp)
             )
+        }
+    } else if (isCurrent && rankPosition == null) {
+        val playing = LocalTrackPlayback.current?.collectAsState()?.value == true
+        Box(Modifier.width(32.dp), contentAlignment = Alignment.CenterEnd) {
+            PlayingEqualizerBars(DesktopColors.AccentText, playing && LocalUiMotion.current.enabled, Modifier.size(18.dp))
         }
     } else if (compactWorkRow) {
         // 乐章名自带编号，留出悬停播放键的位置
@@ -989,3 +996,5 @@ private fun LocalTrackLikeButton(localLike: LocalLikeControl, hovered: Boolean) 
         }
     }
 }
+
+internal val LocalTrackPlayback = compositionLocalOf<StateFlow<Boolean>?> { null }
