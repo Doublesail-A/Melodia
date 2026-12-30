@@ -372,7 +372,7 @@ private fun ArtistContent(
                             songSearch.active && songSearch.isLoading -> loadingItem("songs_search_loading")
                             songSearch.active && songSearch.errorMessage != null ->
                                 emptyItem("songs_search_error", songSearch.errorMessage.orEmpty())
-                            songsShown.isEmpty() -> if (songSearch.active || state.allSongsLoadMoreError == null) {
+                            songsShown.isEmpty() -> if (songSearch.active || (state.allSongsLoadMoreError == null && !state.allSongsLoadingMore)) {
                                 emptyItem("songs_empty", if (songSearch.active) AppI18n.current.artist.emptySearchResult else AppI18n.current.artist.emptySongs)
                             }
                             else -> trackItems(

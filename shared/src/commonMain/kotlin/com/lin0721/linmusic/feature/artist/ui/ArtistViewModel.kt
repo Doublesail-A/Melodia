@@ -61,6 +61,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import java.io.InterruptedIOException
 
 private const val TAG = "ArtistViewModel"
 
@@ -72,7 +73,9 @@ internal suspend fun loadArtistDetailWithRetry(
     request: suspend () -> Result<ArtistDetailInfo>
 ): Result<ArtistDetailInfo> {
     val first = request()
-    if (first.exceptionOrNull() !is AppError.NetworkError) return first
+    val error = first.exceptionOrNull() as? AppError.NetworkError ?: return first
+    // 超时已让用户等满一轮，不再重试
+    if (error.cause is InterruptedIOException) return first
     delay(300)
     return request()
 }

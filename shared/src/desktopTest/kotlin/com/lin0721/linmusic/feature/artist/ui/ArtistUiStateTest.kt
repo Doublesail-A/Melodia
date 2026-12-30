@@ -6,6 +6,7 @@ import com.lin0721.linmusic.core.network.AppError
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.net.SocketTimeoutException
 
 class ArtistUiStateTest {
 
@@ -22,7 +23,13 @@ class ArtistUiStateTest {
 
     @Test
     fun detailFailureKeepsOriginalErrorAndLimitsRetries() = runTest {
-        for ((error, expected) in listOf(AppError.NetworkError() to 2, AppError.Unauthorized to 1, AppError.ParseError to 1)) {
+        val cases = listOf(
+            AppError.NetworkError() to 2,
+            AppError.NetworkError(SocketTimeoutException()) to 1,
+            AppError.Unauthorized to 1,
+            AppError.ParseError to 1
+        )
+        for ((error, expected) in cases) {
             var calls = 0
             val result = loadArtistDetailWithRetry {
                 calls++
