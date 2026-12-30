@@ -264,27 +264,13 @@ private fun LeftPaneHeader(
     onDismissUnread: () -> Unit
 ) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = S.desktop.titleBarMessages,
-                color = DesktopColors.TextPrimary,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 2.dp)
-            )
-            if (selectedTab == MessageTab.PRIVATE && unreadCount > 0) {
-                Spacer(Modifier.weight(1f))
-                Text(
-                    text = S.social.message.readAllPrivateHere,
-                    color = DesktopColors.AccentText,
-                    fontSize = 13.sp,
-                    modifier = Modifier
-                        .pointerHoverIcon(PointerIcon.Hand)
-                        .clickable(onClick = onDismissUnread)
-                        .padding(6.dp)
-                )
-            }
-        }
+        Text(
+            text = S.desktop.titleBarMessages,
+            color = DesktopColors.TextPrimary,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = 2.dp)
+        )
         Spacer(Modifier.height(12.dp))
         Row(
             Modifier.fillMaxWidth()

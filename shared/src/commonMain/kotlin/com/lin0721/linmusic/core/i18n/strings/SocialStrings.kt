@@ -150,7 +150,6 @@ interface ListenDataStrings {
 interface MessageStrings {
     val title: String
     val tabPrivate: String
-    val readAllPrivateHere: String
     val tabNotice: String
     val tabForward: String
     val tabComment: String

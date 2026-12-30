@@ -2,8 +2,8 @@ package com.lin0721.linmusic.feature.message.ui
 
 import com.lin0721.linmusic.core.auth.UserPreferences
 import com.lin0721.linmusic.core.log.AppLogger
-import com.lin0721.linmusic.feature.message.data.MessageRepository
 import com.lin0721.linmusic.feature.message.data.ALL_CONVERSATIONS
+import com.lin0721.linmusic.feature.message.data.MessageRepository
 import com.lin0721.linmusic.feature.message.data.PrivateReadPreferences
 import com.lin0721.linmusic.feature.message.data.withLocalRead
 import com.lin0721.linmusic.feature.message.domain.PrivateConversation
@@ -111,19 +111,16 @@ class PrivateUnreadMonitor(
         }
     }
 
-    // 按点击时间标记本机的全部会话，包括尚未分页加载的会话。
+    // 拖掉总未读角标：全部会话记为本地已读，截止时间取服务端最新消息，避免本机时钟偏差
     fun markAllRead() {
-        val uid = currentUid ?: return
-        val through = System.currentTimeMillis()
         scope.launch {
-            try {
-                readPreferences.markAllRead(uid, through)
-            } catch (e: java.io.IOException) {
-                AppLogger.w(TAG, "私信全部已读保存失败", e)
-                return@launch
-            }
-            if (currentUid != uid) return@launch
+            val uid = currentUid ?: return@launch
             _unreadCount.value = 0
+            messageRepository.getPrivateConversations(selfUid = uid, cursor = 0L, limit = POLL_LIMIT).first()
+                .onSuccess { page ->
+                    readPreferences.markAllRead(uid, page.items.maxOfOrNull { it.lastTime } ?: 0L)
+                }
+                .onFailure { error -> AppLogger.w(TAG, "私信全部已读拉取会话失败", error) }
             _conversationsChanged.tryEmit(Unit)
         }
     }
@@ -144,7 +141,7 @@ class PrivateUnreadMonitor(
                     val readTimes = readPreferences.snapshot(uid)
                     if (currentUid != uid) return@onSuccess
                     val remaining = page.items.sumOf { it.withLocalRead(readTimes).unreadCount }
-                    // 总数含未加载页的旧消息，全部已读后只统计可确认的新未读。
+                    // 服务端总数含首页之外的旧未读，全部已读后只能按首页统计
                     val count = if (ALL_CONVERSATIONS in readTimes) remaining else {
                         val locallyRead = page.items.sumOf { it.unreadCount } - remaining
                         (page.newMsgCount - locallyRead).coerceAtLeast(0)

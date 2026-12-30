@@ -3,6 +3,7 @@ package com.lin0721.linmusic.feature.message.data
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.lin0721.linmusic.core.log.AppLogger
@@ -17,7 +18,7 @@ import java.io.IOException
 private const val TAG = "PrivateReadPreferences"
 private const val MAX_ENTRIES = 500
 
-// 会话 UID 均为正数，0 仅用于快照里的当前账号全部已读时间。
+// 会话 uid 均为正数，快照里用 0 存放全部已读的截止时间
 internal const val ALL_CONVERSATIONS = 0L
 
 // 网易没有可用的私信已读接口，打开会话后在本地记下已读到的消息时间，用来抵消服务端未读数
@@ -27,32 +28,26 @@ class PrivateReadPreferences(private val dataStore: DataStore<Preferences>) {
         private val KEY_READ = stringPreferencesKey("private_read_times")
         private val json = Json { ignoreUnknownKeys = true }
 
+        // 键为「自己 uid:对方 uid」，避免多账号互相串
         private fun keyOf(selfUid: Long, peerUid: Long) = "$selfUid:$peerUid"
-    }
 
-    private fun cutoffKey(uid: Long) = longPreferencesKey("private_read_all_$uid")
-
-    suspend fun markAllRead(selfUid: Long, through: Long) {
-        require(selfUid > 0 && through > 0)
-        dataStore.edit { prefs ->
-            val key = cutoffKey(selfUid)
-            prefs[key] = maxOf(prefs[key] ?: 0L, through)
-        }
+        private fun readAllKeyOf(selfUid: Long) = longPreferencesKey("private_read_all_$selfUid")
     }
 
     suspend fun snapshot(selfUid: Long): Map<Long, Long> {
         val prefix = "$selfUid:"
-        val prefs = dataStore.data.catch { e ->
-            if (e !is IOException) throw e
-            AppLogger.w(TAG, "私信已读记录读取失败", e)
-            emit(androidx.datastore.preferences.core.emptyPreferences())
-        }.first()
+        val prefs = dataStore.data
+            .catch { e ->
+                AppLogger.w(TAG, "私信已读记录读取失败", e)
+                emit(emptyPreferences())
+            }
+            .first()
         val peers = decode(prefs[KEY_READ]).mapNotNull { (key, time) ->
             if (!key.startsWith(prefix)) return@mapNotNull null
             key.removePrefix(prefix).toLongOrNull()?.let { it to time }
         }.toMap()
-        val cutoff = prefs[cutoffKey(selfUid)] ?: return peers
-        return peers + (ALL_CONVERSATIONS to cutoff)
+        val readAllUpTo = prefs[readAllKeyOf(selfUid)] ?: return peers
+        return peers + (ALL_CONVERSATIONS to readAllUpTo)
     }
 
     // 已读时间只增不减
@@ -67,6 +62,19 @@ class PrivateReadPreferences(private val dataStore: DataStore<Preferences>) {
             }
         } catch (e: IOException) {
             AppLogger.w(TAG, "私信已读记录写入失败", e)
+        }
+    }
+
+    // 覆盖未分页加载到的会话，时间须取自服务端消息
+    suspend fun markAllRead(selfUid: Long, readUpToMs: Long) {
+        if (selfUid <= 0L || readUpToMs <= 0L) return
+        try {
+            dataStore.edit { prefs ->
+                val key = readAllKeyOf(selfUid)
+                prefs[key] = maxOf(prefs[key] ?: 0L, readUpToMs)
+            }
+        } catch (e: IOException) {
+            AppLogger.w(TAG, "私信全部已读记录写入失败", e)
         }
     }
 
