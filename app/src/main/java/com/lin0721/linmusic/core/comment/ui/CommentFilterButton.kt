@@ -34,7 +34,7 @@ internal fun CommentFilterButton(filters: CommentFilterStore) {
                     PlaceholderTextField(
                         value = draft.words,
                         onValueChange = { draft.words = it.take(4096) },
-                        placeholder = strings.filterWords,
+                        placeholder = "",
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = false,
                         minLines = 3,
