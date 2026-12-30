@@ -278,7 +278,10 @@ private fun LeftPaneHeader(
                     text = S.social.message.readAllPrivateHere,
                     color = DesktopColors.AccentText,
                     fontSize = 13.sp,
-                    modifier = Modifier.clickable(onClick = onDismissUnread).padding(6.dp)
+                    modifier = Modifier
+                        .pointerHoverIcon(PointerIcon.Hand)
+                        .clickable(onClick = onDismissUnread)
+                        .padding(6.dp)
                 )
             }
         }

@@ -1,7 +1,6 @@
 package com.lin0721.linmusic.feature.message.ui
 
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,6 +31,7 @@ import com.lin0721.linmusic.core.ui.components.SecondaryScreenScaffold
 import com.lin0721.linmusic.core.ui.theme.MelodiaSpacing
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
+import com.lin0721.linmusic.core.ui.components.MelodiaTextButton
 import com.lin0721.linmusic.core.ui.icons.MelodiaIcons
 
 // 消息：私信、通知、@我、评论回复
@@ -86,7 +86,7 @@ fun MessageScreen(
                 )
 
                 if (selectedTab == MessageTab.PRIVATE && privateUnreadCount > 0) {
-                    TextButton(onClick = unreadMonitor::markAllRead) { Text(m.readAllPrivateHere) }
+                    MelodiaTextButton(onClick = unreadMonitor::markAllRead) { Text(m.readAllPrivateHere) }
                 }
                 when (selectedTab) {
                     MessageTab.PRIVATE -> MessageList(
