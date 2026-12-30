@@ -185,7 +185,7 @@ internal fun PlaybackQualityBadge(
                                     color = badgeColor,
                                     topLeft = Offset(inset, inset),
                                     size = Size(size.width - stroke, size.height - stroke),
-                                    cornerRadius = CornerRadius(radius - inset),
+                                    cornerRadius = CornerRadius((radius - inset).coerceAtLeast(0f)),
                                     style = Stroke(stroke)
                                 )
                             }
