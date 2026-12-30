@@ -35,6 +35,8 @@ import com.lin0721.linmusic.core.comment.domain.CommentComposerState
 import com.lin0721.linmusic.core.comment.domain.CommentFloorState
 import org.koin.compose.koinInject
 import com.lin0721.linmusic.core.i18n.S
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import com.lin0721.linmusic.core.preferences.SettingsPreferences
 import com.lin0721.linmusic.core.model.CommentItem
 import com.lin0721.linmusic.core.ui.components.LoadMoreError
@@ -72,6 +74,8 @@ fun CommentFloorScreen(
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
     val c = S.social.comment
+    val filters = koinInject<SettingsPreferences>().commentFilters
+    val filterScope = rememberCoroutineScope()
     val allowReply = commentsState?.canReply != false
     fun deleteAction(comment: CommentItem): (() -> Unit)? =
         if (commentsState?.canDeleteComment(comment, currentUserId) == true) {
@@ -105,7 +109,7 @@ fun CommentFloorScreen(
             )
         }
 
-        val filtered = koinInject<SettingsPreferences>().commentFilters.visibleFloor(floorState)
+        val filtered = filters.visibleFloor(floorState)
         LaunchedEffect(floorState, filtered) {
             if (floorState is CommentFloorState.Success && filtered is CommentFloorState.Idle) onBack()
         }
@@ -155,6 +159,7 @@ fun CommentFloorScreen(
                     item {
                         CommentRowItem(
                             comment = floorState.ownerComment,
+                            onBlockAuthor = { filterScope.launch { filters.block(floorState.ownerComment.user) } },
                             isLikeClickable = isLikeClickable,
                             allowReply = allowReply,
                             onLikeClick = { onLikeClick(floorState.ownerComment) },
@@ -184,6 +189,7 @@ fun CommentFloorScreen(
                     items(floorState.replies, key = { it.commentId }) { reply ->
                         CommentRowItem(
                             comment = reply,
+                            onBlockAuthor = { filterScope.launch { filters.block(reply.user) } },
                             isLikeClickable = isLikeClickable,
                             allowReply = allowReply,
                             onLikeClick = { onLikeClick(reply) },

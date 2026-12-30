@@ -3,7 +3,6 @@ package com.lin0721.linmusic.desktop.ui.comments
 import com.lin0721.linmusic.core.comment.visibleFloor
 import com.lin0721.linmusic.core.comment.visibleComments
 
-import com.lin0721.linmusic.core.comment.FilterEditor
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -139,7 +138,7 @@ fun CommentsPanel(
                 modifier = Modifier.padding(horizontal = 16.dp),
                 subtitle = subtitle
             )
-            filters.FilterEditor(DesktopColors.TextPrimary, DesktopColors.PopupSurface, DesktopColors.AccentText)
+            CommentFilterButton(filters)
             // 排序栏常驻顶部，不受内容区加载态影响；不支持排序的平台隐藏
             if (successState?.supportsSort != false) {
                 TabBar(

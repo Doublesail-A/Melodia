@@ -4,7 +4,6 @@ import com.lin0721.linmusic.core.comment.visibleComments
 
 import androidx.compose.foundation.clickable
 
-import com.lin0721.linmusic.core.comment.FilterEditor
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,6 +44,8 @@ import com.lin0721.linmusic.core.comment.data.CommentSortType
 import com.lin0721.linmusic.core.comment.domain.CommentComposerState
 import org.koin.compose.koinInject
 import com.lin0721.linmusic.core.i18n.S
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import com.lin0721.linmusic.core.preferences.SettingsPreferences
 import com.lin0721.linmusic.core.model.CommentItem
 import com.lin0721.linmusic.core.ui.components.LoadMoreError
@@ -87,6 +88,7 @@ fun CommentFullScreen(
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
     val filters = koinInject<SettingsPreferences>().commentFilters
+    val filterScope = rememberCoroutineScope()
     val c = S.social.comment
     Column(
         modifier = Modifier
@@ -140,7 +142,7 @@ fun CommentFullScreen(
                     )
                 }
             }
-            filters.FilterEditor(MelodiaColors.TextPrimary, MelodiaColors.Surface, MelodiaColors.AccentText)
+            CommentFilterButton(filters)
         }
 
         // 排序胶囊栏：不支持排序的平台隐藏
@@ -226,6 +228,7 @@ fun CommentFullScreen(
                             items(allComments, key = { it.commentId }) { comment ->
                                 CommentRowItem(
                                     comment = comment,
+                                    onBlockAuthor = { filterScope.launch { filters.block(comment.user) } },
                                     isLikeClickable = commentsState.canLike,
                                     allowReply = !commentsState.readOnly && commentsState.canReply,
                                     supportsFloor = commentsState.supportsFloor,

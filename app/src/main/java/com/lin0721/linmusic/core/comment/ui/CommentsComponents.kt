@@ -2,7 +2,6 @@ package com.lin0721.linmusic.core.comment.ui
 
 import com.lin0721.linmusic.core.comment.visibleComments
 
-import androidx.compose.material3.TextButton
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
@@ -68,6 +67,8 @@ fun CommentsPreviewCard(
     onRetry: () -> Unit
 ) {
     val c = S.social.comment
+    val filters = koinInject<SettingsPreferences>().commentFilters
+    val filterScope = rememberCoroutineScope()
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -111,7 +112,7 @@ fun CommentsPreviewCard(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            when (val commentsState = koinInject<SettingsPreferences>().commentFilters.visibleComments(commentsState)) {
+            when (val commentsState = filters.visibleComments(commentsState)) {
                 is CommentsState.Loading -> {
                     Box(
                         modifier = Modifier
@@ -168,6 +169,7 @@ fun CommentsPreviewCard(
                             allComments.forEachIndexed { index, comment ->
                                 CommentRowItem(
                                     comment = comment,
+                                    onBlockAuthor = { filterScope.launch { filters.block(comment.user) } },
                                     contentMaxLines = 3,
                                     isLikeClickable = false
                                 )
@@ -255,6 +257,7 @@ fun CommentSortTabs(
 @Composable
 fun CommentRowItem(
     comment: CommentItem,
+    onBlockAuthor: () -> Unit,
     modifier: Modifier = Modifier,
     contentMaxLines: Int = Int.MAX_VALUE,
     isLikeClickable: Boolean = true,
@@ -275,8 +278,6 @@ fun CommentRowItem(
 
     // 只有底部弹窗/全屏列表里的完整行才响应点击回复/长按菜单，预览卡片里的迷你行保持静态展示
     val isInteractive = contentMaxLines == Int.MAX_VALUE
-    val filters = koinInject<SettingsPreferences>().commentFilters
-    val filterScope = rememberCoroutineScope()
     var showActionMenu by remember { mutableStateOf(false) }
     val clipboardManager = LocalClipboardManager.current
     val context = LocalContext.current
@@ -406,9 +407,9 @@ fun CommentRowItem(
                         shape = RoundedCornerShape(20.dp),
                         containerColor = MelodiaColors.Surface
                     ) {
-                        TextButton(onClick = {
+                        MelodiaTextButton(onClick = {
                             showActionMenu = false
-                            filterScope.launch { filters.block(comment.user) }
+                            onBlockAuthor()
                         }) { Text(S.social.comment.blockAuthor, color = MelodiaColors.TextPrimary) }
                         Row(
                             modifier = Modifier.padding(horizontal = MelodiaSpacing.sm, vertical = MelodiaSpacing.xs),
