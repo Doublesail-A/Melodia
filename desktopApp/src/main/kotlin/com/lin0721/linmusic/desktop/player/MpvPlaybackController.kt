@@ -299,6 +299,8 @@ class MpvPlaybackController(
 
     // 独占输出设置；独占失败后引擎本次运行改用共享，重新打开开关或下次启动再试
     @Volatile private var exclusiveEnabled = false
+    private var releaseDelaySeconds: Int? = null
+    private var releaseJob: Job? = null
 
     // DLNA 投放状态：非空时出声与控制路由到远端渲染会话，本机 mpv 停止解码
     @Volatile private var activeDlnaSession: DlnaCastSession? = null
@@ -366,10 +368,19 @@ class MpvPlaybackController(
             }
         }
         scope.launch {
-            settingsPreferences.exclusiveOutput.collect { enabled ->
+            settingsPreferences.exclusiveOutput.distinctUntilChanged().collect { enabled ->
                 exclusiveEnabled = enabled
                 if (enabled) abortCrossfadePlan()
                 engine.setExclusive(enabled)
+                scheduleExclusiveRelease()
+            }
+        }
+        scope.launch {
+            combine(settingsPreferences.releaseExclusiveOnPause, settingsPreferences.exclusiveReleaseSeconds) { enabled, seconds ->
+                seconds.takeIf { enabled }
+            }.distinctUntilChanged().collect {
+                releaseDelaySeconds = it
+                scheduleExclusiveRelease()
             }
         }
         scope.launch {
@@ -801,6 +812,7 @@ class MpvPlaybackController(
         } else if (loadedSongId == kept.songId) {
             engine.setPaused(true)
             engine.seekTo(0L)
+            scheduleExclusiveRelease()
         }
         saveQueueState()
         saveState()
@@ -808,6 +820,7 @@ class MpvPlaybackController(
 
     // 切换或退出账户时彻底停止播放并清空队列与持久化状态
     override fun stopAndClearQueue() {
+        releaseJob?.cancel()
         decryptPromptCoordinator.clear()
         abortCrossfadePlan()
         restoreQualityJob?.cancel()
@@ -855,6 +868,31 @@ class MpvPlaybackController(
         saveQueueState()
     }
 
+    // 保留队列、曲目与进度。resume 会走未加载曲目的正常起播路径。
+    private fun scheduleExclusiveRelease() {
+        releaseJob?.cancel()
+        val seconds = releaseDelaySeconds ?: return
+        val songId = loadedSongId ?: return
+        if (!engine.exclusive || _playWhenReady.value || activeDlnaSession != null) return
+        releaseJob = scope.launch {
+            delay(seconds * 1_000L)
+            if (loadedSongId == songId && !_playWhenReady.value) releaseIdleOutput()
+        }
+    }
+
+    private fun releaseIdleOutput() {
+        if (releaseDelaySeconds == null || !engine.exclusive || activeDlnaSession != null || loadedSongId == null) return
+        pauseClock()
+        _isPlaying.value = false
+        loadedSongId = null
+        loadedTrackId = null
+        loadedUrl = null
+        engine.stop()
+        releaseCurrentProxyToken()
+        clearQuality()
+        saveState()
+    }
+
     override fun pause() {
         flushCurrentPodcastProgress(markFinished = false)
         val dlna = activeDlnaSession
@@ -866,10 +904,12 @@ class MpvPlaybackController(
         }
         _playWhenReady.value = false
         engine.setPaused(true)
+        scheduleExclusiveRelease()
         saveState()
     }
 
     override fun resume() {
+        releaseJob?.cancel()
         startupAutoPlayGate.markHandled()
         if (_nowPlaying.value == null) return
         val dlna = activeDlnaSession
@@ -1051,6 +1091,7 @@ class MpvPlaybackController(
 
     // 退出时同步落盘，异步写入来不及在进程结束前完成
     override fun release() {
+        releaseJob?.cancel()
         decryptPromptCoordinator.clear()
         restoreQualityJob?.cancel()
         playJob?.cancel()
@@ -1117,16 +1158,18 @@ class MpvPlaybackController(
     // 以下回调来自 mpv 事件线程，涉及计时与计数的状态统一切回主线程处理
     override fun onPauseChanged(paused: Boolean) {
         scope.launch {
-            _isPlaying.value = !paused && _nowPlaying.value != null
-            if (paused) pauseClock() else startClock()
+            if (loadedSongId == null) return@launch
+            _isPlaying.value = !paused && _playWhenReady.value && _nowPlaying.value != null
+            if (_isPlaying.value) startClock() else pauseClock()
         }
     }
 
     override fun onFileLoaded() {
         scope.launch {
+            if (loadedSongId == null) return@launch
             consecutiveFailures = 0
             _isPlaying.value = _playWhenReady.value
-            startClock()
+            if (_playWhenReady.value) startClock() else scheduleExclusiveRelease()
         }
     }
 
@@ -1312,7 +1355,16 @@ class MpvPlaybackController(
                 handleFailure(AppI18n.current.desktop.playbackTrackUnavailable)
             } else {
                 flushCurrentPodcastProgress(markFinished = true)
-                nextIndex(fromUser = false)?.let { playIndex(it, startPositionFor(it)) } ?: run { _isPlaying.value = false }
+                // 已暂停时收到滞后的 EOF 不应触发自动切歌或重新占用设备。
+                if (!_playWhenReady.value) {
+                    releaseIdleOutput()
+                    return@launch
+                }
+                nextIndex(fromUser = false)?.let { playIndex(it, startPositionFor(it)) } ?: run {
+                    _isPlaying.value = false
+                    _playWhenReady.value = false
+                    releaseIdleOutput()
+                }
             }
         }
     }
@@ -1381,6 +1433,7 @@ class MpvPlaybackController(
         playWhenReady: Boolean = true
     ) {
         val item = playbackQueue.itemAt(index) ?: return
+        releaseJob?.cancel()
         startupAutoPlayGate.markHandled()
         decryptPromptCoordinator.clear()
         abortCrossfadePlan()
@@ -1495,6 +1548,7 @@ class MpvPlaybackController(
     }
 
     private fun onDlnaSessionChanged(oldSession: DlnaCastSession?, newSession: DlnaCastSession?) {
+        releaseJob?.cancel()
         dlnaSessionJobs?.cancel()
         dlnaSessionJobs = null
         dlnaFirewallJob?.cancel()

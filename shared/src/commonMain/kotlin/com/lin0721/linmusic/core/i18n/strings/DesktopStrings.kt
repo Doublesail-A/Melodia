@@ -242,6 +242,10 @@ interface DesktopStrings {
     val audioDeviceSwitchFailedToast: String
     val audioDeviceBusyToast: String
     val exclusiveOutputTitle: String
+    val releaseExclusiveTitle: String
+    val releaseExclusiveHint: String
+    val releaseExclusiveDelay: String
+    val releaseExclusiveNow: String
     val exclusiveOutputSubtitle: String
     val exclusiveOutputFallbackToast: String
     val dlnaDeviceSectionTitle: String

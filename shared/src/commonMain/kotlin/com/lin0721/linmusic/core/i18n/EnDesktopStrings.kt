@@ -243,6 +243,10 @@ internal object EnDesktopStrings : DesktopStrings {
     override val audioDeviceSwitchFailedToast = "Failed to switch output device"
     override val audioDeviceBusyToast = "Output device is busy or unavailable"
     override val exclusiveOutputTitle = "Exclusive Output"
+    override val releaseExclusiveTitle = "Release exclusive device on pause"
+    override val releaseExclusiveHint = "Also releases the device when playback ends. Reopening it may briefly delay playback."
+    override val releaseExclusiveDelay = "Release after"
+    override val releaseExclusiveNow = "Immediately"
     override val exclusiveOutputSubtitle =
         "Bypass system mixer for direct hardware output (mutes other apps; disables crossfade and system audio recognition)"
     override val exclusiveOutputFallbackToast = "Exclusive mode unavailable; fell back to shared mode"
