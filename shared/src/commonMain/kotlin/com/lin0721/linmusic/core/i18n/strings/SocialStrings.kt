@@ -308,13 +308,6 @@ interface CommentStrings {
     val loadMoreAction: String
     val sectionTitle: String
     val emptyComments: String
-    val blockAuthor: String
-    val filterLabel: String
-    val filteredPage: String
-    val filterWords: String
-    val filterAuthors: String
-    val noBlockedAuthors: String
-    val filterSaveFailed: String
     val inputPlaceholder: String
     val cancelReplyDesc: String
     val sendAction: String
@@ -323,6 +316,10 @@ interface CommentStrings {
     val sortLatest: String
     val actionCopy: String
     val actionReply: String
+    val actionBlock: String
+    val blockedToast: String
+    val blockFailedToast: String
+    val blockedPageHint: String
     val actionShare: String
     val shareCommentChooserTitle: String
     val qqCommentNotFound: String
