@@ -281,7 +281,7 @@ private fun DailyRecommendReadyContent(
     val isPlaying by playerManager.playWhenReady.collectAsStateWithLifecycle()
     val likedSongIds by songLikeRepository.likedSongIds.collectAsStateWithLifecycle()
     val collectState by songCollectDelegate.state.collectAsStateWithLifecycle()
-    val showLocate by settingsPreferences.showLocatePlaying.collectAsStateWithLifecycle(false)
+    val showLocate by settingsPreferences.showLocatePlaying.collectAsStateWithLifecycle(true)
     val showTrackIndex by settingsPreferences.playlistTrackIndexEnabled.collectAsStateWithLifecycle(false)
     val showLikedBadge = rememberShowLikedBadge()
     val scope = rememberCoroutineScope()

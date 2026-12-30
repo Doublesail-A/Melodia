@@ -134,7 +134,7 @@ fun PlaylistScreen(
     val common = S.common
     val motion = LocalUiMotion.current
     val settingsPreferences = koinInject<com.lin0721.linmusic.core.preferences.SettingsPreferences>()
-    val showLocate by settingsPreferences.showLocatePlaying.collectAsStateWithLifecycle(false)
+    val showLocate by settingsPreferences.showLocatePlaying.collectAsStateWithLifecycle(true)
     val showTrackIndex by settingsPreferences.playlistTrackIndexEnabled.collectAsStateWithLifecycle(false)
     val uiState      by viewModel.uiState.collectAsStateWithLifecycle()
     val currentTrack by viewModel.playerManager.nowPlaying.collectAsStateWithLifecycle()
