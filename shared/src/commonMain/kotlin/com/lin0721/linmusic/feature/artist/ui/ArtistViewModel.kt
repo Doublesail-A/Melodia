@@ -14,6 +14,7 @@ import com.lin0721.linmusic.core.model.ArtistAlbum
 import com.lin0721.linmusic.core.model.ArtistDetailInfo
 import com.lin0721.linmusic.core.model.ArtistInfo
 import com.lin0721.linmusic.core.model.Track
+import com.lin0721.linmusic.core.network.AppError
 import com.lin0721.linmusic.core.network.AppString
 import com.lin0721.linmusic.core.network.ResourceProvider
 import com.lin0721.linmusic.core.network.toUserMessage
@@ -66,6 +67,15 @@ private const val TAG = "ArtistViewModel"
 // 分页区块每页拉取数量
 private const val ALBUMS_PAGE_SIZE = 20
 private const val ALL_SONGS_PAGE_SIZE = 50
+
+internal suspend fun loadArtistDetailWithRetry(
+    request: suspend () -> Result<ArtistDetailInfo>
+): Result<ArtistDetailInfo> {
+    val first = request()
+    if (first.exceptionOrNull() !is AppError.NetworkError) return first
+    delay(300)
+    return request()
+}
 
 class ArtistViewModel(
     private val songCollectDelegate: SongCollectDelegate,
@@ -376,7 +386,9 @@ class ArtistViewModel(
         loadJob = viewModelScope.launch {
             try {
                 // 并行发起网络请求以提供极速的界面预加载
-                val detailDeferred = async { artistRepository.getArtistDetail(artistId).first() }
+                val detailDeferred = async {
+                    loadArtistDetailWithRetry { artistRepository.getArtistDetail(artistId).first() }
+                }
                 val fansDeferred = async { artistRepository.getArtistFansCount(artistId).first() }
                 val followDeferred = async { artistRepository.checkArtistFollowed(artistId).first() }
                 val topSongsDeferred = async { artistRepository.getArtistTopSongs(artistId).first() }
@@ -390,11 +402,12 @@ class ArtistViewModel(
                 val albumsResult = albumsDeferred.await()
                 val similarResult = similarDeferred.await()
 
-                if (detailResult.isSuccess && topSongsResult.isSuccess) {
+                if (detailResult.isSuccess) {
                     val detail = detailResult.getOrThrow()
                     val fans = fansResult.getOrDefault(0L)
                     val isFollowed = followResult.getOrDefault(false)
-                    val topSongs = topSongsResult.getOrThrow()
+                    // 热门歌曲仅用于首屏占位，失败后仍会加载全部歌曲，分页错误可单独重试。
+                    val topSongs = topSongsResult.getOrDefault(emptyList())
                     val albumsPage = albumsResult.getOrNull()
                     val similar = similarResult.getOrDefault(emptyList())
 
@@ -416,7 +429,7 @@ class ArtistViewModel(
                     )
                     loadAllSongsIfNeeded()
                 } else {
-                    val err = (detailResult.exceptionOrNull() ?: topSongsResult.exceptionOrNull())
+                    val err = detailResult.exceptionOrNull()
                         ?.toUserMessage(resourceProvider)
                         ?: resourceProvider.getString(AppString.ErrorBizDefault)
                     setUiError(err)

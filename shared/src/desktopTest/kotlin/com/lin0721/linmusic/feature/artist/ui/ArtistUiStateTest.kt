@@ -2,10 +2,36 @@ package com.lin0721.linmusic.feature.artist.ui
 
 import com.lin0721.linmusic.core.model.ArtistDetailInfo
 import com.lin0721.linmusic.core.model.Track
+import com.lin0721.linmusic.core.network.AppError
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ArtistUiStateTest {
+
+    @Test
+    fun transientNetworkErrorRetriesOnlyDetailOnce() = runTest {
+        val artist = ArtistDetailInfo(id = 21138L, name = "V.A.")
+        var calls = 0
+        val result = loadArtistDetailWithRetry {
+            if (++calls == 1) Result.failure(AppError.NetworkError()) else Result.success(artist)
+        }
+        assertEquals(artist, result.getOrThrow())
+        assertEquals(2, calls)
+    }
+
+    @Test
+    fun detailFailureKeepsOriginalErrorAndLimitsRetries() = runTest {
+        for ((error, expected) in listOf(AppError.NetworkError() to 2, AppError.Unauthorized to 1, AppError.ParseError to 1)) {
+            var calls = 0
+            val result = loadArtistDetailWithRetry {
+                calls++
+                Result.failure(error)
+            }
+            assertEquals(error, result.exceptionOrNull())
+            assertEquals(expected, calls)
+        }
+    }
 
     private fun track(id: Long) = Track(id = id, name = "歌$id")
 
