@@ -401,6 +401,7 @@ class MpvPlaybackController(
                         return@collectLatest
                     }
                     val (device, shared) = config
+                    arbitrator.resetQuietPeriod()
                     outputActivity(device)
                         .catch { AppLogger.w(TAG, "系统音频会话监测不可用", it) }
                         .collect { activity ->
@@ -908,9 +909,11 @@ class MpvPlaybackController(
     // 暂停后按设置释放，恢复或切歌会取消旧计时。
     private fun scheduleExclusiveRelease() {
         releaseJob?.cancel()
-        val seconds = releaseDelaySeconds ?: return
+        if (_playWhenReady.value || activeDlnaSession != null) return
         val songId = loadedSongId ?: return
-        if (!engine.exclusive || _playWhenReady.value || activeDlnaSession != null) return
+        if (arbitrator.sharing) return releaseIdleOutput(keepLoaded = true, external = true)
+        val seconds = releaseDelaySeconds ?: return
+        if (!engine.exclusive) return
         releaseJob = scope.launch {
             delay(seconds * 1_000L)
             if (loadedSongId == songId && !_playWhenReady.value) releaseIdleOutput(keepLoaded = true)
@@ -996,7 +999,6 @@ class MpvPlaybackController(
         }
         _playWhenReady.value = false
         engine.setPaused(true)
-        if (arbitrator.sharing) releaseIdleOutput(keepLoaded = true, external = true)
         scheduleExclusiveRelease()
         saveState()
     }

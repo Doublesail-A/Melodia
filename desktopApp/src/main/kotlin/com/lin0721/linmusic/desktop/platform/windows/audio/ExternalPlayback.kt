@@ -14,6 +14,7 @@ import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.isActive
@@ -50,7 +51,7 @@ internal fun outputActivity(device: String): Flow<OutputActivity> = flow {
                 enumerator?.release()
                 runtime.RoUninitialize()
             }
-        }.flowOn(dispatcher).collect { emit(it) }
+        }.flowOn(dispatcher).buffer(0).collect { emit(it) }
     }
 }
 

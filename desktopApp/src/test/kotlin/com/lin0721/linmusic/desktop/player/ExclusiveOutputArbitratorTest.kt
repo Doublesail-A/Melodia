@@ -22,14 +22,32 @@ class ExclusiveOutputArbitratorTest {
     @Test
     fun requireConsecutiveConfirmedQuietBeforeRestoring() {
         assertEquals(OutputAction.SHARE, state.update(OutputActivity.BUSY, 0, true, true))
-        for (interruption in listOf(OutputActivity.UNKNOWN, OutputActivity.BUSY)) {
-            assertEquals(OutputAction.NONE, state.update(OutputActivity.QUIET, 10, true, true))
-            assertEquals(OutputAction.NONE, state.update(interruption, 3005, true, true))
-        }
+        assertEquals(OutputAction.NONE, state.update(OutputActivity.QUIET, 10, true, true))
+        assertEquals(OutputAction.NONE, state.update(OutputActivity.UNKNOWN, 3005, true, true))
+        assertEquals(OutputAction.NONE, state.update(OutputActivity.QUIET, 3100, true, true))
+        assertEquals(OutputAction.NONE, state.update(OutputActivity.BUSY, 3900, true, true))
         assertEquals(OutputAction.NONE, state.update(OutputActivity.QUIET, 4000, true, true))
         assertEquals(OutputAction.NONE, state.update(OutputActivity.QUIET, 6999, true, true))
         assertEquals(OutputAction.RESTORE, state.update(OutputActivity.QUIET, 7000, true, true))
         assertEquals(OutputAction.NONE, state.update(OutputActivity.QUIET, 8000, true, true))
+    }
+
+    @Test
+    fun changingFromShareToPauseWhileBusyYieldsOnNextObservation() {
+        assertEquals(OutputAction.SHARE, state.update(OutputActivity.BUSY, 0, true, true))
+        assertEquals(OutputAction.NONE, state.update(OutputActivity.BUSY, 100, true, true))
+        assertEquals(OutputAction.NONE, state.update(OutputActivity.UNKNOWN, 200, true, false))
+        assertEquals(OutputAction.PAUSE, state.update(OutputActivity.BUSY, 300, true, false))
+    }
+
+    @Test
+    fun changedEndpointRequiresItsOwnQuietPeriod() {
+        assertEquals(OutputAction.SHARE, state.update(OutputActivity.BUSY, 0, true, true))
+        assertEquals(OutputAction.NONE, state.update(OutputActivity.QUIET, 100, true, true))
+        state.resetQuietPeriod()
+        assertEquals(OutputAction.NONE, state.update(OutputActivity.QUIET, 4000, true, true))
+        assertEquals(OutputAction.NONE, state.update(OutputActivity.QUIET, 6999, true, true))
+        assertEquals(OutputAction.RESTORE, state.update(OutputActivity.QUIET, 7000, true, true))
     }
 
     @Test

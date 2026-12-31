@@ -15,6 +15,11 @@ internal class ExclusiveOutputArbitrator {
         graceUntil = now + 2_000
     }
 
+    // 更换监测端点后，旧设备的空闲时间不能用于判断新设备。
+    fun resetQuietPeriod() {
+        quietSince = null
+    }
+
     fun reset() {
         graceUntil = 0L
         quietSince = null
@@ -22,8 +27,9 @@ internal class ExclusiveOutputArbitrator {
     }
 
     fun update(activity: OutputActivity, now: Long, playing: Boolean, allowSharing: Boolean): OutputAction {
-        if (activity != OutputActivity.QUIET) quietSince = null
+        if (activity != OutputActivity.QUIET || !playing) resetQuietPeriod()
         if (sharing) {
+            if (activity == OutputActivity.BUSY && (!playing || !allowSharing)) return OutputAction.PAUSE
             if (activity == OutputActivity.QUIET && playing) {
                 val start = quietSince ?: now.also { quietSince = it }
                 if (now - start >= 3_000) {
